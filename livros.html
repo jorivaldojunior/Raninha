@@ -955,10 +955,7 @@ A frase que abre a obra resume seu espírito: *"Fizeste-nos para Ti, e o nosso c
         return;
       }
       if (id === 'catecismo') {
-        mostrarEmBreve(
-          "Catecismo a caminho",
-          "O <strong>Catecismo da Igreja Católica</strong> está sendo preparado.<br>Em breve estará disponível aqui na biblioteca. 🙏"
-        );
+        window.location.href = 'catecismo.html';
         return;
       }
       if (id === 'biblia') {
@@ -1072,7 +1069,7 @@ A frase que abre a obra resume seu espírito: *"Fizeste-nos para Ti, e o nosso c
       const btnProximo = document.getElementById('btnProximo');
       btnProximo.textContent = 'Próximo Capítulo →';
       btnProximo.onclick = () => { if (capituloAtual < 13) abrirCapitulo(capituloAtual + 1); };
-
+ 
       window.scrollTo(0, 0);
     }
 
