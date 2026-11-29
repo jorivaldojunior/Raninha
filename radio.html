@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- HLS.js para navegadores que não suportam HLS nativamente -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
   html, body { margin: 0; padding: 0; width: 100%; }
@@ -61,7 +63,6 @@
     text-align: center;
   }
 
-  /* Círculo azul pulsando as ondas */
   .radio-logo {
     width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 18px;
     background: linear-gradient(135deg, var(--azul) 0%, #3b5bc7 100%);
@@ -96,7 +97,6 @@
   .status.ao-vivo .dot { background: var(--vermelho); animation: pisca 1.2s infinite; }
   @keyframes pisca { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 
-  /* Botão play grande */
   .btn-play {
     width: 96px; height: 96px; border-radius: 50%; border: none; cursor: pointer;
     background: linear-gradient(135deg, var(--azul) 0%, #3b5bc7 100%);
@@ -114,7 +114,6 @@
 
   .dica { font-size: 11.5px; color: #9ca3af; margin: 10px 0 0; line-height: 1.5; }
 
-  /* Volume dentro do card */
   .volume-card {
     margin: 22px auto 0; max-width: 340px;
     display: flex; align-items: center; gap: 10px;
@@ -240,7 +239,6 @@
 
     <p class="dica" id="dica">Toque no play para ouvir a rádio.</p>
 
-    <!-- Volume dentro do card -->
     <div class="volume-card" id="volumeBox">
       <button type="button" id="btnMudo" aria-label="Silenciar">
         <svg id="iconeVolume" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -253,59 +251,108 @@
   </section>
 </main>
 
-<!-- Áudio (oculto) -->
-<audio id="audio" preload="none"></audio>
+<audio id="audio" preload="none" crossorigin="anonymous"></audio>
 
 <nav class="footer-menu">
   <div class="scroll-container">
-    <a href="home.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>
-      <span>Home</span>
-    </a>
-    <a href="conduzir.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg></div>
-      <span>Conduzir</span>
-    </a>
-    <a href="intencoes.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
-      <span>Intenções</span>
-    </a>
-    <a href="grupos.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg></div>
-      <span>Grupos</span>
-    </a>
-    <a href="aprenda.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg></div>
-      <span>Aprenda</span>
-    </a>
-    <a href="misterios.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
-      <span>Mistérios</span>
-    </a>
-    <a href="hino.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg></div>
-      <span>Hino</span>
-    </a>
-    <a href="liturgia.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
-      <span>Liturgia</span>
-    </a>
-    <a href="biblia.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
-      <span>Bíblia</span>
-    </a>
-    <a href="buscar_cifras.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg></div>
-      <span>Cifras</span>
-    </a>
-    <a href="livros.html" class="footer-item">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg></div>
-      <span>Livros</span>
-    </a>
-    <a href="radio.html" class="footer-item active">
-      <div class="icon-wrapper"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg></div>
-      <span>Rádio</span>
-    </a>
+      <a href="home.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+        </div>
+        <span>Home</span>
+      </a>
+      <a href="conduzir.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+          </svg>
+        </div>
+        <span>Conduzir</span>
+      </a>
+      <a href="intencoes.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <span>Intenções</span>
+      </a>
+      <a href="grupos.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+        </div>
+        <span>Grupos</span>
+      </a>
+      <a href="aprenda.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+          </svg>
+        </div>
+        <span>Aprenda</span>
+      </a>
+      <a href="misterios.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <span>Mistérios</span>
+      </a>
+      <a href="hino.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+          </svg>
+        </div>
+        <span>Hino</span>
+      </a>
+      <a href="liturgia.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+          </svg>
+        </div>
+        <span>Liturgia</span>
+      </a>
+      <a href="biblia.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <span>Bíblia</span>
+      </a>
+      <a href="buscar_cifras.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+          </svg>
+        </div>
+        <span>Cifras</span>
+      </a>
+      <a href="livros.html" class="footer-item">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+          </svg>
+        </div>
+        <span>Livros</span>
+      </a>
+      <a href="radio.html" class="footer-item active">
+        <div class="icon-wrapper">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+          </svg>
+        </div>
+        <span>Rádio</span>
+      </a>
   </div>
 </nav>
 
@@ -313,65 +360,40 @@
 (function () {
   'use strict';
 
-  var STREAM_URL = 'https://radio.saopaulo01.com.br:7014/stream';
-  var CHAVE_ESTADO = 'radio_olinda_estado_v3';
-  var CHAVE_VOLUME = 'radio_olinda_volume';
-  var TIMEOUT_CARREGAMENTO = 12000;
+  // --- CONFIGURAÇÃO DE URLS DE FALLBACK ---
+  const STREAM_URLS = [
+    'https://radio02.logicahost.com.br:7007/stream', 
+    'https://radio.saopaulo01.com.br:7014/stream'    
+  ];
+  
+  let currentUrlIndex = 0;
+  let hls = null;
 
-  var audio        = document.getElementById('audio');
-  var btnPlay      = document.getElementById('btnPlay');
-  var status       = document.getElementById('status');
-  var statusTexto  = document.getElementById('statusTexto');
-  var pontoStatus  = document.getElementById('pontoStatus');
-  var card         = document.getElementById('card');
-  var subtitulo    = document.getElementById('subtitulo');
-  var dica         = document.getElementById('dica');
-  var volumeBox    = document.getElementById('volumeBox');
-  var btnMudo      = document.getElementById('btnMudo');
-  var iconeVolume  = document.getElementById('iconeVolume');
-  var volumeRange  = document.getElementById('volumeRange');
+  const audio        = document.getElementById('audio');
+  const btnPlay      = document.getElementById('btnPlay');
+  const status       = document.getElementById('status');
+  const statusTexto  = document.getElementById('statusTexto');
+  const pontoStatus  = document.getElementById('pontoStatus');
+  const card         = document.getElementById('card');
+  const subtitulo    = document.getElementById('subtitulo');
+  const dica         = document.getElementById('dica');
+  const volumeBox    = document.getElementById('volumeBox');
+  const btnMudo      = document.getElementById('btnMudo');
+  const iconeVolume  = document.getElementById('iconeVolume');
+  const volumeRange  = document.getElementById('volumeRange');
 
-  var tocando = false;
-  var carregado = false;
-  var timerTimeout = null;
-  var tentativaPlay = false;
-  var volumeAnterior = 80;
+  let isPlaying = false;
+  let isConnecting = false;
 
-  function salvarEstado() {
-    try {
-      sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify({
-        tocando: tocando, url: STREAM_URL, ts: Date.now()
-      }));
-    } catch (e) {}
-  }
-  function lerEstado() {
-    try {
-      var raw = sessionStorage.getItem(CHAVE_ESTADO);
-      if (!raw) return null;
-      var obj = JSON.parse(raw);
-      if (Date.now() - (obj.ts || 0) > 30 * 60 * 1000) return null;
-      return obj;
-    } catch (e) { return null; }
-  }
-  function limparEstado() {
-    try { sessionStorage.removeItem(CHAVE_ESTADO); } catch (e) {}
-  }
-  function salvarVolume(v) {
-    try { localStorage.setItem(CHAVE_VOLUME, String(v)); } catch (e) {}
-  }
-  function lerVolume() {
-    try {
-      var v = localStorage.getItem(CHAVE_VOLUME);
-      return v === null ? 80 : parseInt(v, 10);
-    } catch (e) { return 80; }
-  }
+  // --- VOLUME ---
+  function salvarVolume(v) { try { localStorage.setItem('radio_olinda_volume', String(v)); } catch(e){} }
+  function lerVolume() { try { return parseInt(localStorage.getItem('radio_olinda_volume')) || 80; } catch(e){ return 80; } }
 
   function atualizarVisualVolume() {
-    var v = audio.muted ? 0 : Math.round(audio.volume * 100);
+    const v = audio.muted ? 0 : Math.round(audio.volume * 100);
     volumeRange.value = v;
-    volumeRange.style.background = 'linear-gradient(to right, var(--azul) 0%, var(--azul) ' + v + '%, #d1d5db ' + v + '%, #d1d5db 100%)';
+    volumeRange.style.background = `linear-gradient(to right, var(--azul) 0%, var(--azul) ${v}%, #d1d5db ${v}%, #d1d5db 100%)`;
     volumeBox.classList.toggle('mudo', audio.muted || audio.volume === 0);
-
     if (audio.muted || audio.volume === 0) {
       iconeVolume.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>';
     } else if (audio.volume < 0.5) {
@@ -381,176 +403,155 @@
     }
   }
 
-  function aplicarVolumeInicial() {
-    var v = lerVolume();
-    audio.volume = Math.max(0, Math.min(1, v / 100));
-    if (v > 0) volumeAnterior = v;
-    atualizarVisualVolume();
-  }
-
-  volumeRange.addEventListener('input', function () {
-    var v = parseInt(volumeRange.value, 10);
+  volumeRange.addEventListener('input', () => {
+    const v = parseInt(volumeRange.value, 10);
     audio.muted = false;
     audio.volume = v / 100;
-    if (v > 0) volumeAnterior = v;
     salvarVolume(v);
     atualizarVisualVolume();
   });
 
-  btnMudo.addEventListener('click', function () {
+  btnMudo.addEventListener('click', () => {
     if (audio.muted || audio.volume === 0) {
       audio.muted = false;
-      audio.volume = (volumeAnterior || 80) / 100;
-      salvarVolume(volumeAnterior || 80);
+      const v = parseInt(localStorage.getItem('radio_olinda_volume')) || 80;
+      audio.volume = v / 100;
     } else {
-      volumeAnterior = Math.round(audio.volume * 100);
       audio.muted = true;
-      salvarVolume(0);
     }
     atualizarVisualVolume();
   });
 
+  // --- LÓGICA DE PLAY / FALLBACK ---
   function atualizarUI() {
-    card.classList.toggle('tocando', tocando);
-
-    if (tocando) {
+    card.classList.toggle('tocando', isPlaying);
+    if (isPlaying) {
       status.classList.add('ao-vivo');
       statusTexto.textContent = 'Ao vivo agora';
       pontoStatus.classList.remove('off');
       subtitulo.textContent = '105,3 FM • Tocando ao vivo';
-      dica.textContent = 'Aproveite a programação. Ao sair e voltar, toque em play para retomar.';
-    } else if (carregado) {
+    } else if (isConnecting) {
       status.classList.remove('ao-vivo');
-      statusTexto.textContent = 'Pausado';
+      statusTexto.textContent = 'Conectando...';
       pontoStatus.classList.add('off');
-      subtitulo.textContent = '105,3 FM • A rádio da família';
-      dica.textContent = 'Toque no play para continuar ouvindo.';
+      subtitulo.textContent = '105,3 FM • Conectando';
     } else {
       status.classList.remove('ao-vivo');
       statusTexto.textContent = 'Pronto para tocar';
       pontoStatus.classList.add('off');
       subtitulo.textContent = '105,3 FM • A rádio da família';
-      dica.textContent = 'Toque no play para ouvir a rádio.';
     }
   }
 
-  function mostrarCarregando(msg) {
-    statusTexto.textContent = msg || 'Carregando…';
-    btnPlay.disabled = true;
-  }
-  function pararCarregamento() {
-    if (timerTimeout) { clearTimeout(timerTimeout); timerTimeout = null; }
-    btnPlay.disabled = false;
-  }
-
-  function tocar() {
-    if (tocando || tentativaPlay) return;
-    tentativaPlay = true;
-    pararCarregamento();
-
-    if (!carregado) {
-      audio.src = STREAM_URL;
-      audio.load();
-      carregado = true;
+  function tentarProximaUrl() {
+    currentUrlIndex++;
+    if (currentUrlIndex >= STREAM_URLS.length) {
+      console.error('Todas as URLs de stream falharam.');
+      statusTexto.textContent = 'Falha na conexão';
+      dica.textContent = 'Não foi possível conectar. Verifique sua internet ou tente novamente mais tarde.';
+      isConnecting = false;
+      atualizarUI();
+      return false;
     }
-    mostrarCarregando('Conectando…');
+    console.log(`Tentando URL de fallback: ${STREAM_URLS[currentUrlIndex]}`);
+    iniciarStream(STREAM_URLS[currentUrlIndex]);
+    return true;
+  }
 
-    timerTimeout = setTimeout(function () {
-      if (!tocando) {
-        tentativaPlay = false;
-        pararCarregamento();
-        statusTexto.textContent = 'Falha na conexão. Tente novamente.';
-        carregado = false;
-        audio.removeAttribute('src');
-        audio.load();
-        atualizarUI();
-      }
-    }, TIMEOUT_CARREGAMENTO);
-
-    var promessa = audio.play();
-    if (promessa && promessa.then) {
-      promessa.then(function () {
-        pararCarregamento();
-        tentativaPlay = false;
-        tocando = true;
-        salvarEstado();
-        atualizarUI();
-      }).catch(function () {
-        pararCarregamento();
-        tentativaPlay = false;
-        statusTexto.textContent = 'Toque novamente para liberar o áudio';
-        carregado = false;
-        atualizarUI();
-      });
-    } else {
-      pararCarregamento();
-      tentativaPlay = false;
+  function iniciarStream(url) {
+    if (hls) {
+      hls.destroy();
+      hls = null;
     }
-  }
-
-  function pausar() {
-    pararCarregamento();
-    tentativaPlay = false;
-    audio.pause();
-    tocando = false;
-    salvarEstado();
-    atualizarUI();
-  }
-
-  function alternar() {
-    if (tocando) pausar(); else tocar();
-  }
-
-  btnPlay.addEventListener('click', alternar);
-
-  audio.addEventListener('playing', function () {
-    pararCarregamento();
-    tentativaPlay = false;
-    tocando = true;
-    carregado = true;
-    salvarEstado();
-    atualizarUI();
-  });
-  audio.addEventListener('pause', function () {
-    tocando = false;
-    salvarEstado();
-    atualizarUI();
-  });
-  audio.addEventListener('waiting', function () {
-    statusTexto.textContent = 'Carregando…';
-  });
-  audio.addEventListener('stalled', function () {
-    statusTexto.textContent = 'Reconectando…';
-  });
-  audio.addEventListener('error', function () {
-    pararCarregamento();
-    tentativaPlay = false;
-    tocando = false;
-    carregado = false;
-    statusTexto.textContent = 'Falha na conexão';
     audio.removeAttribute('src');
     audio.load();
-    limparEstado();
+
+    const isM3U8 = url.endsWith('.m3u8');
+
+    if (isM3U8) {
+      if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(audio);
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            console.error('HLS fatal error:', data.type);
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR: hls.startLoad(); break;
+              case Hls.ErrorTypes.MEDIA_ERROR: hls.recoverMediaError(); break;
+              default: tentarProximaUrl(); break;
+            }
+          }
+        });
+      } else if (audio.canPlayType('application/vnd.apple.mpegurl')) {
+        audio.src = url;
+      } else {
+        console.error('HLS não suportado neste navegador.');
+        return tentarProximaUrl();
+      }
+    } else {
+      audio.src = url;
+    }
+    audio.load();
+    tentarPlay();
+  }
+
+  function tentarPlay() {
+    isConnecting = true;
     atualizarUI();
+    const promessa = audio.play();
+    if (promessa !== undefined) {
+      promessa.then(() => {
+        isPlaying = true;
+        isConnecting = false;
+        atualizarUI();
+      }).catch((error) => {
+        console.warn('Falha no play():', error.name, error.message);
+        if (error.name === 'NotAllowedError') {
+          statusTexto.textContent = 'Toque novamente para liberar';
+          dica.textContent = 'Seu navegador precisa de uma interação para tocar áudio.';
+        } else {
+          tentarProximaUrl();
+        }
+        isConnecting = false;
+        atualizarUI();
+      });
+    }
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (isPlaying) {
+      audio.pause();
+      isPlaying = false;
+      atualizarUI();
+    } else {
+      if (!audio.src || audio.error) {
+        currentUrlIndex = 0;
+        iniciarStream(STREAM_URLS[currentUrlIndex]);
+      } else {
+        tentarPlay();
+      }
+    }
   });
 
-  aplicarVolumeInicial();
-
-  (function restaurar() {
-    var est = lerEstado();
-    if (est && est.url === STREAM_URL && est.tocando) {
-      carregado = true;
-      audio.src = STREAM_URL;
-      audio.load();
-      statusTexto.textContent = 'Pronto para retomar';
-      dica.textContent = 'Você estava ouvindo antes. Toque no play para retomar.';
-      pontoStatus.classList.add('off');
+  // --- EVENTOS DE ÁUDIO ---
+  audio.addEventListener('playing', () => { isPlaying = true; isConnecting = false; atualizarUI(); });
+  audio.addEventListener('pause', () => { isPlaying = false; atualizarUI(); });
+  audio.addEventListener('waiting', () => { if(isPlaying) { statusTexto.textContent = 'Carregando...'; } });
+  audio.addEventListener('stalled', () => { console.warn('Stream estagnado (stalled).'); });
+  audio.addEventListener('error', (e) => {
+    const err = audio.error;
+    console.error('Erro no áudio:', err ? `Código ${err.code}: ${err.message}` : 'Erro desconhecido');
+    if (!isConnecting) { 
+      tentarProximaUrl();
     }
-    atualizarUI();
-  })();
+  });
 
-  window.addEventListener('pagehide', salvarEstado);
-  window.addEventListener('beforeunload', salvarEstado);
+  // --- INICIALIZAÇÃO ---
+  audio.volume = lerVolume() / 100;
+  atualizarVisualVolume();
+  atualizarUI();
+
 })();
 </script>
 </body>
