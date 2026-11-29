@@ -57,7 +57,7 @@
   /* ===== Conversa ===== */
   #chat { max-width: 820px; margin: 0 auto; padding: 18px 14px 6px; display: flex; flex-direction: column; gap: 14px; }
 
-  .msg { display: flex; gap: 8px; max-width: 100%; scroll-margin-top: 84px; animation: sobe .25s ease; }
+  .msg { display: flex; gap: 8px; max-width: 100%; scroll-margin-top: calc(var(--topo-h, 68px) + 16px); animation: sobe .25s ease; }
   @keyframes sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .msg.bot { align-items: flex-start; }
   .msg.user { justify-content: flex-end; }
@@ -146,6 +146,64 @@
     :root { --footer-total: 0px; }
     body { padding-bottom: calc(var(--input-h) + 20px); }
   }
+
+  /* ===== Histórico de conversas ===== */
+  .btn-hist { flex: 0 0 auto; margin-left: auto; width: 40px; height: 40px; border-radius: 12px; border: none; background: #f3f4f6; color: var(--azul); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .btn-hist:hover { background: #e5e7eb; }
+  .btn-hist svg { width: 22px; height: 22px; }
+
+  .aguarde { display: inline-flex; align-items: center; gap: 8px; color: #6b7280; font-weight: 600; }
+  .barra button.ocupado { opacity: .45; cursor: not-allowed; }
+
+  /* camada que recorta o painel: o painel fechado não existe fora da tela, então não alarga a página nem desprende o rodapé */
+  .hist-camada { position: fixed; inset: 0; z-index: 200; overflow: hidden; visibility: hidden; pointer-events: none; transition: visibility 0s linear .3s; }
+  .hist-camada.aberto { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .hist-fundo { position: absolute; inset: 0; background: rgba(15,23,42,.45); opacity: 0; transition: opacity .25s; }
+  .hist-camada.aberto .hist-fundo { opacity: 1; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .hist {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(88vw, 340px); background: #fff;
+    transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column;
+    box-shadow: -20px 0 50px rgba(0,0,0,.2); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .hist-camada.aberto .hist { transform: none; }
+  .hist-topo { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 10px; }
+  .hist-topo strong { font-size: 17px; color: var(--azul); font-weight: 800; }
+  .hist-fechar { width: 36px; height: 36px; border: none; border-radius: 50%; background: #f3f4f6; cursor: pointer; font-size: 20px; line-height: 1; color: #4b5563; }
+  .hist-nova { margin: 0 16px 12px; padding: 12px; border: none; border-radius: 14px; background: var(--azul); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .hist-nova:hover { background: var(--azul2); }
+  .hist-lista { flex: 1; overflow-y: auto; padding: 0 10px 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .hist-item { display: flex; align-items: center; gap: 4px; border-radius: 12px; margin-bottom: 4px; }
+  .hist-item:hover { background: #f3f4f6; }
+  .hist-item.ativa { background: #eff6ff; }
+  .hist-abrir { flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 10px 8px 10px 10px; cursor: pointer; }
+  .hist-titulo { display: block; font-size: 14.5px; font-weight: 600; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-meta { display: block; font-size: 11.5px; color: #9ca3af; margin-top: 2px; }
+  .hist-excluir { flex: 0 0 auto; width: 38px; height: 38px; border: none; background: none; border-radius: 10px; color: #9ca3af; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .hist-excluir:hover { background: #fef2f2; color: #dc2626; }
+  .hist-excluir svg { width: 19px; height: 19px; }
+  .hist-vazio { text-align: center; color: #9ca3af; font-size: 13.5px; padding: 30px 16px; line-height: 1.5; }
+  .hist-nota { padding: 10px 16px 14px; font-size: 11px; color: #9ca3af; text-align: center; border-top: 1px solid var(--borda); }
+
+  .modal-fundo { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(6px); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-fundo.aberto { display: flex; }
+  .modal-caixa { background: #fff; border-radius: 22px; padding: 26px 22px 20px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.3); }
+  .modal-caixa h3 { margin: 0 0 6px; font-size: 19px; color: #1f2937; font-weight: 800; }
+  .modal-caixa p { margin: 0 0 20px; font-size: 14px; color: #6b7280; line-height: 1.5; word-break: break-word; }
+  .modal-acoes { display: flex; gap: 10px; }
+  .modal-acoes button { flex: 1; padding: 12px; border-radius: 12px; border: none; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .m-cancelar { background: #f3f4f6; color: #4b5563; }
+  .m-excluir { background: #dc2626; color: #fff; }
+  .m-excluir:hover { background: #b91c1c; }
+
+  /* ===== Ajustes de tamanho de tela (cabeçalho com o botão de conversas) ===== */
+  .topo-in > div:not(.avatar) { min-width: 0; }
+  #subtitulo { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 420px) {
+    .topo-in { gap: 8px; padding-left: 12px; padding-right: 12px; }
+    .btn-voltar, .btn-hist { width: 38px; height: 38px; }
+    .avatar { width: 40px; height: 40px; }
+    .topo h1 { font-size: 15.5px; }
+  }
 </style>
 </head>
 <body>
@@ -160,6 +218,7 @@
       <h1>Assistente do Catecismo</h1>
       <p><span class="ponto"></span><span id="subtitulo">Responde com os textos do livro</span></p>
     </div>
+    <button class="btn-hist" id="btnHist" type="button" aria-label="Conversas anteriores" title="Conversas anteriores"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 12a9 9 0 109-9 9.1 9.1 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/></svg></button>
   </div>
 </header>
 
@@ -172,6 +231,27 @@
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
   </form>
+</div>
+
+<div class="hist-camada" id="histCamada">
+<div class="hist-fundo" id="histFundo"></div>
+<aside class="hist" id="hist" aria-label="Conversas anteriores" aria-hidden="true">
+  <div class="hist-topo"><strong>Conversas</strong><button type="button" class="hist-fechar" id="histFechar" aria-label="Fechar">×</button></div>
+  <button type="button" class="hist-nova" id="histNova">+ Nova conversa</button>
+  <div class="hist-lista" id="histLista"></div>
+  <div class="hist-nota">As conversas ficam salvas neste aparelho.</div>
+</aside>
+</div>
+
+<div class="modal-fundo" id="modalExcluir">
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+    <h3 id="modalTitulo">Excluir conversa?</h3>
+    <p id="modalTexto"></p>
+    <div class="modal-acoes">
+      <button type="button" class="m-cancelar" id="mCancelar">Cancelar</button>
+      <button type="button" class="m-excluir" id="mExcluir">Excluir</button>
+    </div>
+  </div>
 </div>
 
 <nav class="footer-menu">
@@ -469,8 +549,9 @@ const CATECISMO = [{"n":1,"t":"Deus, infinitamente Perfeito e Bem-aventurado em 
   const POR_VEZ = 3;
   const respostas = [];   // estado de cada resposta com trechos
 
-  function rolarPara(el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  function rolarFim() { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+  let semRolagem = false;   // ligado ao montar uma conversa salva (não rola enquanto monta)
+  function rolarPara(el) { if (semRolagem) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function rolarFim() { if (semRolagem) return; window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
 
   function addUsuario(texto) {
     const el = document.createElement('div');
@@ -555,20 +636,133 @@ const CATECISMO = [{"n":1,"t":"Deus, infinitamente Perfeito e Bem-aventurado em 
       : '<p class="nota">Para entender bem o ensinamento, leia o trecho completo e o contexto ao redor.</p>';
   }
 
+  /* ---------- conversas salvas (ficam neste aparelho) ---------- */
+  const CHAVE = 'catecismo_conversas_v1', CHAVE_ATIVA = 'catecismo_conversa_ativa_v1';
+  const guarda = {
+    ler(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    gravar(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    apagar(k) { try { localStorage.removeItem(k); } catch (_) {} }
+  };
+  let conversas = [];
+  try {
+    const bruto = JSON.parse(guarda.ler(CHAVE) || '[]');
+    conversas = (Array.isArray(bruto) ? bruto : [])
+      .filter((c) => c && typeof c.id === 'string' && Array.isArray(c.perguntas))
+      .map((c) => ({ id: c.id, criada: Number(c.criada) || Date.now(), atualizada: Number(c.atualizada) || Date.now(), perguntas: c.perguntas.filter((p) => typeof p === 'string' && p.trim()).slice(0, 200) }))
+      .filter((c) => c.perguntas.length);
+  } catch (_) { conversas = []; }
+  const salvar = () => guarda.gravar(CHAVE, JSON.stringify(conversas));
+  const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const criarConversa = () => ({ id: novoId(), criada: Date.now(), atualizada: Date.now(), perguntas: [] });
+  let atual = criarConversa();
+  let ocupado = false, timerResposta = null;
+  const AGUARDE_MS = 5000;   // espera antes de TODA resposta
+  const ICONE_LIXO = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.9 12a2 2 0 01-2 1.9H7.9a2 2 0 01-2-1.9L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>';
+
+  function marcarOcupado() {
+    const bt = document.querySelector('.barra button');
+    bt.classList.toggle('ocupado', ocupado);
+    bt.setAttribute('aria-disabled', String(ocupado));
+    $('q').placeholder = ocupado ? 'Aguarde a resposta…' : 'Pergunte sobre um assunto…';
+  }
+
   function enviar(texto) {
     texto = (texto || '').trim();
-    if (!texto) return;
+    if (!texto || ocupado) return false;
+    ocupado = true; marcarOcupado();
+
+    // grava a pergunta já agora: se a página for atualizada durante a espera, nada se perde
+    atual.perguntas.push(texto); atual.atualizada = Date.now();
+    if (!conversas.includes(atual)) conversas.unshift(atual);
+    if (conversas.length > 50) conversas.length = 50;
+    salvar(); guarda.gravar(CHAVE_ATIVA, atual.id); desenharLista();
+
     addUsuario(texto);
     const el = document.createElement('div');
     el.className = 'msg bot';
-    el.innerHTML = MINI + '<div class="bolha"><span class="digitando"><i></i><i></i><i></i></span></div>';
-    chat.appendChild(el); rolarFim();
-    setTimeout(() => { el.remove(); responder(texto); }, 450);
+    el.innerHTML = MINI + '<div class="bolha"><span class="aguarde">Aguarde <span class="digitando"><i></i><i></i><i></i></span></span></div>';
+    chat.appendChild(el);
+    window.scrollTo(0, document.body.scrollHeight);   // instantâneo: o "Aguarde" sempre aparece na tela
+    timerResposta = setTimeout(() => {
+      timerResposta = null; el.remove(); responder(texto);
+      ocupado = false; marcarOcupado();
+    }, AGUARDE_MS);
+    return true;
+  }
+
+  function limparChat() {
+    if (timerResposta) { clearTimeout(timerResposta); timerResposta = null; }
+    ocupado = false; marcarOcupado();
+    chat.innerHTML = ''; respostas.length = 0;
+  }
+  function novaConversa() {
+    limparChat();
+    atual = criarConversa();
+    guarda.apagar(CHAVE_ATIVA);
+    semRolagem = true; boasVindas(); semRolagem = false;
+    window.scrollTo(0, 0);
+    desenharLista();
+  }
+  function abrirConversa(c) {
+    limparChat();
+    atual = c; guarda.gravar(CHAVE_ATIVA, c.id);
+    semRolagem = true;
+    boasVindas();
+    c.perguntas.forEach((p) => { addUsuario(p); responder(p); });   // reconstrói as respostas na hora, sem espera
+    semRolagem = false;
+    const bots = chat.querySelectorAll('.msg.bot');
+    if (c.perguntas.length && bots.length) bots[bots.length - 1].scrollIntoView({ block: 'start' });
+    else window.scrollTo(0, 0);
+    desenharLista();
+  }
+
+  /* ---------- painel de conversas anteriores ---------- */
+  const tituloDe = (c) => { const t = (c.perguntas[0] || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
+  function quando(ts) {
+    const d = new Date(ts), h = new Date();
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const dia = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const dif = Math.round((dia(h) - dia(d)) / 86400000);
+    if (dif === 0) return 'hoje ' + hora;
+    if (dif === 1) return 'ontem ' + hora;
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hora;
+  }
+  function desenharLista() {
+    const box = $('histLista');
+    if (!conversas.length) { box.innerHTML = '<div class="hist-vazio">Nenhuma conversa salva ainda.<br>As suas perguntas aparecerão aqui.</div>'; return; }
+    box.innerHTML = conversas.map((c) =>
+      '<div class="hist-item' + (c === atual ? ' ativa' : '') + '" data-id="' + esc(c.id) + '">' +
+        '<button type="button" class="hist-abrir"><span class="hist-titulo">' + esc(tituloDe(c)) + '</span>' +
+        '<span class="hist-meta">' + c.perguntas.length + (c.perguntas.length === 1 ? ' pergunta' : ' perguntas') + ' · ' + quando(c.atualizada) + '</span></button>' +
+        '<button type="button" class="hist-excluir" aria-label="Excluir conversa">' + ICONE_LIXO + '</button>' +
+      '</div>').join('');
+  }
+  function abrirPainel() {
+    desenharLista();
+    $('histCamada').classList.add('aberto'); $('hist').setAttribute('aria-hidden', 'false');
+  }
+  function fecharPainel() {
+    $('histCamada').classList.remove('aberto'); $('hist').setAttribute('aria-hidden', 'true');
+  }
+
+  let aExcluir = null;
+  function pedirExclusao(c) {
+    aExcluir = c;
+    $('modalTexto').textContent = '“' + tituloDe(c) + '” será apagada deste aparelho. Esta ação não pode ser desfeita.';
+    $('modalExcluir').classList.add('aberto');
+  }
+  function fecharModal() { $('modalExcluir').classList.remove('aberto'); aExcluir = null; }
+  function confirmarExclusao() {
+    const c = aExcluir; fecharModal();
+    if (!c) return;
+    conversas = conversas.filter((x) => x !== c); salvar();
+    if (c === atual) novaConversa(); else desenharLista();
   }
 
   /* ---------- eventos ---------- */
   $('form').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (ocupado) return;   // espera a resposta atual terminar
     const v = $('q').value; $('q').value = ''; enviar(v);
   });
 
@@ -601,8 +795,33 @@ const CATECISMO = [{"n":1,"t":"Deus, infinitamente Perfeito e Bem-aventurado em 
     }
   });
 
+  $('btnHist').addEventListener('click', abrirPainel);
+  $('histFechar').addEventListener('click', fecharPainel);
+  $('histFundo').addEventListener('click', fecharPainel);
+  $('histNova').addEventListener('click', () => { fecharPainel(); novaConversa(); });
+  $('histLista').addEventListener('click', (e) => {
+    const item = e.target.closest('.hist-item'); if (!item) return;
+    const c = conversas.find((x) => x.id === item.dataset.id); if (!c) return;
+    if (e.target.closest('.hist-excluir')) { pedirExclusao(c); return; }
+    fecharPainel();
+    if (c !== atual) abrirConversa(c);
+  });
+  $('mCancelar').addEventListener('click', fecharModal);
+  $('mExcluir').addEventListener('click', confirmarExclusao);
+  $('modalExcluir').addEventListener('click', (e) => { if (e.target.id === 'modalExcluir') fecharModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('modalExcluir').classList.contains('aberto')) fecharModal(); else fecharPainel(); } });
+
+  // guarda a altura real do cabeçalho (a rolagem das respostas usa isso para não ficar por baixo dele)
+  const medirTopo = () => document.documentElement.style.setProperty('--topo-h', document.querySelector('.topo').offsetHeight + 'px');
+  medirTopo(); window.addEventListener('resize', medirTopo);
+  if (window.ResizeObserver) new ResizeObserver(medirTopo).observe(document.querySelector('.topo'));
+
   if (N) $('subtitulo').textContent = N.toLocaleString('pt-BR') + ' parágrafos do Catecismo';
-  boasVindas();
+
+  // a página sempre abre mostrando o INÍCIO (o navegador não "lembra" a rolagem)
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (_) {}
+  const salva = conversas.find((c) => c.id === guarda.ler(CHAVE_ATIVA));
+  if (salva) abrirConversa(salva); else novaConversa();
 })();
 </script>
 </body>
