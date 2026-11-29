@@ -453,6 +453,57 @@
         }
         .liturgia-text .salmo-texto { flex: 1; }
 
+        /* ================================================================ */
+        /* EVANGELHO — Aclamação, Proclamação e respostas                    */
+        /* ================================================================ */
+        .liturgia-text .ev-aclamacao {
+            font-family: 'Inter', sans-serif;
+            margin: 0 0 22px;
+        }
+        .liturgia-text .ev-aleluia {
+            font-family: 'Inter', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            color: #1f2937;
+            line-height: 1.6;
+            margin: 0 0 10px;
+        }
+        .liturgia-text .ev-versiculo {
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-style: italic;
+            color: #6b7280;
+            line-height: 1.75;
+            margin: 0;
+        }
+        .liturgia-text .ev-proclamacao {
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e40af;
+            line-height: 1.6;
+            margin: 0 0 8px;
+        }
+        .liturgia-text .ev-resposta {
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            color: #4b5563;
+            margin: 0 0 20px;
+        }
+        .liturgia-text .ev-conclusao {
+            font-family: 'Inter', sans-serif;
+            margin-top: 24px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .liturgia-text .ev-conclusao-resp {
+            font-family: 'Inter', sans-serif;
+            margin-top: 4px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
         .liturgia-msg {
             background: white;
             border: 1px solid #e5e7eb;
@@ -955,6 +1006,38 @@
         });
 
         // ================================================================
+        // ACLAMAÇÃO AO EVANGELHO
+        // ----------------------------------------------------------------
+        // A página procura o versículo nesta ordem:
+        //   1) em algum campo da própria API (se ela trouxer);
+        //   2) no início do texto do Evangelho (se vier "Aleluia..." lá);
+        //   3) nas tabelas abaixo — primeiro pela DATA, depois pela
+        //      REFERÊNCIA do Evangelho (exatamente como a API devolve).
+        //
+        // Para acrescentar um dia novo, basta incluir uma linha:
+        //   "2026-12-24": "texto do versículo",        (por data)
+        //   "Lc 1,67-79": "texto do versículo",        (por referência)
+        // Use a DATA quando a mesma passagem aparece em dias com
+        // aclamações diferentes (ex.: Lc 1,26-38).
+        // ================================================================
+        const ACLAMACAO_POR_DATA = {
+            // 4º Domingo do Advento – Ano B (Lc 1,26-38)
+            "2026-12-20": "Eis a serva do Senhor; cumpra-se em mim a vossa palavra!"
+        };
+
+        const ACLAMACAO_POR_REFERENCIA = {
+            // Advento – Ano B (2026/2027)
+            "Mc 13,33-37": "Mostrai-nos, ó Senhor, vossa bondade, e a vossa salvação nos concedei!",
+            "Mc 1,1-8": "Preparai o caminho do Senhor, endireitai suas veredas: toda carne há de ver a salvação do nosso Deus!",
+            "Jo 1,6-8.19-28": "O Espírito do Senhor sobre mim fez a sua unção; enviou-me aos empobrecidos a fazer feliz proclamação!"
+        };
+
+        // Na Quaresma não se canta o Aleluia; usa-se outra aclamação.
+        const ACLAMACAO_QUARESMA = "Louvor a vós, ó Cristo, rei da eterna glória.";
+
+        const EVANGELISTAS = { Mt: "Mateus", Mc: "Marcos", Lc: "Lucas", Jo: "João" };
+
+        // ================================================================
         // LITURGIA — lógica original preservada + seletor de data
         // ================================================================
         const API = "https://liturgia.up.railway.app/v2/";
@@ -1040,10 +1123,11 @@
         function ehIntroducao(chave) { return /^(introducao|introducao da leitura|introducao do evangelho|introducao do salmo|introducao liturgica|aclamacao ao evangelho)$/.test(normalizar(chave)); }
         function ehRefrao(chave) { return /^(antifona|refrao|resposta|resposta do salmo|refrao do salmo|antifona do salmo)$/.test(normalizar(chave)); }
         function ehCampoTexto(chave) { return /^(texto|text|conteudo|versiculo|descricao)$/.test(normalizar(chave)); }
+        function ehAclamacao(chave) { return /(aclamacao|aleluia)/.test(normalizar(chave)); }
 
         function buscarCampo(valor, identificador) {
             if (!valor || typeof valor !== "object") return "";
-            const teste = { titulo: ehTitulo, referencia: ehReferencia, introducao: ehIntroducao, refrao: ehRefrao }[identificador];
+            const teste = { titulo: ehTitulo, referencia: ehReferencia, introducao: ehIntroducao, refrao: ehRefrao, aclamacao: ehAclamacao }[identificador];
             if (!teste) return "";
             if (Array.isArray(valor)) {
                 for (const item of valor) {
@@ -1104,7 +1188,7 @@
             if (typeof valor === "object") {
                 const partes = [];
                 for (const [chave, item] of Object.entries(valor)) {
-                    if (ehTitulo(chave) || ehReferencia(chave) || ehIntroducao(chave) || ehRefrao(chave)) continue;
+                    if (ehTitulo(chave) || ehReferencia(chave) || ehIntroducao(chave) || ehRefrao(chave) || ehAclamacao(chave)) continue;
                     if (item === null || item === undefined || item === "") continue;
                     const extraido = extrairTextoSalmo(item);
                     if (extraido) partes.push(extraido);
@@ -1186,6 +1270,129 @@
             return false;
         }
 
+        // ================================================================
+        // EVANGELHO — montagem na ordem litúrgica
+        // ================================================================
+        function ehTempoQuaresma() {
+            const texto = normalizar(typeof dadosLiturgia?.liturgia === "string" ? dadosLiturgia.liturgia : "");
+            return /(quaresma|cinzas|ramos|paixao do senhor|semana santa)/.test(texto);
+        }
+
+        function normalizarReferencia(ref) {
+            return String(ref ?? "").replace(/\s+/g, " ").replace(/\s*([,.;-])\s*/g, "$1").trim().toLowerCase();
+        }
+
+        function buscarAclamacaoNaTabela(ref) {
+            if (dataSelecionada) {
+                const porData = ACLAMACAO_POR_DATA[dataParaString(dataSelecionada)];
+                if (porData) return porData;
+            }
+            const alvo = normalizarReferencia(ref);
+            if (!alvo) return "";
+            for (const [chave, texto] of Object.entries(ACLAMACAO_POR_REFERENCIA)) {
+                if (normalizarReferencia(chave) === alvo) return texto;
+            }
+            return "";
+        }
+
+        // Retira "Aleluia..." do início do texto, devolvendo o versículo encontrado
+        function separarAclamacaoDoTexto(texto) {
+            const padrao = /^\s*[-–—]?\s*Aleluia[,!. ]*(?:Aleluia[,!. ]*)*\s*\n?([\s\S]*?)(?=\n|Proclamação do Evangelho|$)/i;
+            const m = texto.match(padrao);
+            if (!m) return { versiculo: "", resto: texto };
+            const versiculo = m[1].replace(/^[-–—]\s*/, "").trim();
+            return { versiculo, resto: texto.slice(m[0].length).trim() };
+        }
+
+        function limparVersiculo(v) {
+            return String(v ?? "")
+                .replace(/^\s*[-–—]?\s*(Aleluia[,!. ]*)+/i, "")
+                .replace(/^[-–—]\s*/, "")
+                .trim();
+        }
+
+        function renderizarEvangelho(leitura) {
+            // Pega o primeiro Evangelho da lista (a API v2 devolve um array)
+            const item = Array.isArray(leitura)
+                ? (leitura.find(i => i && typeof i === "object") ?? leitura.find(i => typeof i === "string"))
+                : leitura;
+
+            let titulo = "", ref = "", texto = "", aclamacaoAPI = "";
+            if (typeof item === "string") {
+                texto = item;
+            } else if (item && typeof item === "object") {
+                titulo = buscarCampo(item, "titulo");
+                ref = buscarCampo(item, "referencia");
+                aclamacaoAPI = buscarCampo(item, "aclamacao") || buscarCampo(item, "introducao");
+                texto = Object.entries(item)
+                    .filter(([campo, valor]) => ehCampoTexto(campo) && typeof valor === "string")
+                    .map(([, valor]) => valor)
+                    .join("\n");
+                if (!texto) texto = extrairTextoSalmo(item);
+            }
+            if (!aclamacaoAPI && dadosLiturgia) {
+                const extra = dadosLiturgia.aclamacao || dadosLiturgia.aclamacaoEvangelho || dadosLiturgia.aleluia;
+                if (typeof extra === "string") aclamacaoAPI = extra;
+            }
+
+            texto = String(texto ?? "").trim();
+
+            // 1) Aclamação que já venha no texto
+            const separado = separarAclamacaoDoTexto(texto);
+            texto = separado.resto;
+
+            // 2) Proclamação que já venha no texto
+            const proclamacaoNoTexto = extrairIntroducaoDoTexto(texto, "evangelho");
+            if (proclamacaoNoTexto) texto = removerInicio(texto, proclamacaoNoTexto);
+            texto = texto.replace(/^[-–—]?\s*Glória a vós,? Senhor\.?\s*/i, "");
+            texto = texto.replace(/[-–—]?\s*Palavra da Salvação\.?\s*([-–—]?\s*Glória a vós,? Senhor\.?)?\s*$/i, "").trim();
+
+            // Versículo: API → texto → tabela
+            const versiculo = limparVersiculo(aclamacaoAPI) || separado.versiculo || buscarAclamacaoNaTabela(ref);
+            if (!versiculo) {
+                console.info(`[Liturgia] Sem versículo de aclamação para "${ref}" em ${dataSelecionada ? dataParaString(dataSelecionada) : "?"}. Acrescente na tabela ACLAMACAO_POR_DATA ou ACLAMACAO_POR_REFERENCIA.`);
+            }
+
+            // Linha da Proclamação
+            let proclamacao = proclamacaoNoTexto ||
+                (/^proclama/i.test(titulo) ? titulo : "");
+            if (!proclamacao) {
+                const sigla = (ref.match(/^(Mt|Mc|Lc|Jo)\b/) || [])[1];
+                proclamacao = "Proclamação do Evangelho de Jesus Cristo" +
+                    (sigla ? ` segundo ${EVANGELISTAS[sigla]}` : "");
+            }
+            if (!/[.!]$/.test(proclamacao)) proclamacao += ".";
+
+            // Cabeçalho do card
+            tituloLiturgico.hidden = true;
+            introducao.hidden = true;
+            referencia.textContent = ref;
+            referencia.hidden = !ref;
+
+            // Corpo
+            const linhaAleluia = ehTempoQuaresma() ? ACLAMACAO_QUARESMA : "Aleluia, Aleluia, Aleluia.";
+            let html = `
+                <div class="ev-aclamacao">
+                    <p class="ev-aleluia">– ${escaparHTML(linhaAleluia)}</p>
+                    ${versiculo ? `<p class="ev-versiculo">– ${escaparHTML(versiculo)}</p>` : ""}
+                </div>
+                <p class="ev-proclamacao">${escaparHTML(proclamacao)}</p>
+                <p class="ev-resposta">– Glória a vós, Senhor.</p>
+            `;
+
+            texto.split(/\n+/).map(p => p.trim()).filter(Boolean).forEach(par => {
+                html += `<p>${escaparHTML(par)}</p>`;
+            });
+
+            html += `
+                <p class="ev-conclusao">— Palavra da Salvação.</p>
+                <p class="ev-conclusao-resp">— Glória a vós, Senhor.</p>
+            `;
+
+            conteudo.innerHTML = html;
+            areaLiturgia.hidden = false;
+        }
+
         function selecionarLeitura(chave) {
             if (!dadosLiturgia) return;
             const leitura = dadosLiturgia.leituras?.[chave];
@@ -1202,6 +1409,11 @@
                 aba.setAttribute("aria-pressed", String(ativa));
             });
             tituloLeitura.textContent = nomes[chave] || "Leitura";
+
+            if (chave === "evangelho") {
+                renderizarEvangelho(leitura);
+                return;
+            }
 
             let titulo = buscarCampo(leitura, "titulo");
             let textoIntroducao = buscarCampo(leitura, "introducao");
@@ -1229,11 +1441,6 @@
             referencia.hidden = !referenciaBiblica;
             introducao.textContent = textoIntroducao;
             introducao.hidden = !textoIntroducao;
-
-            if (chave === "evangelho" && titulo) {
-                introducao.textContent = "Glória a vós, Senhor.";
-                introducao.hidden = false;
-            }
 
             let htmlConteudo = "";
             if (chave === "salmo") {
