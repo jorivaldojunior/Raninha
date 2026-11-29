@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!-- HLS.js para navegadores que não suportam HLS nativamente -->
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -21,6 +20,10 @@
     --azul2: #1e40af;
     --vermelho: #b91c1c;
     --borda: #e5e7eb;
+    
+    /* CORES DO BOTÃO PLAY (Harmonizadas com a logo 3D) */
+    --cor-logo: #d4af37;
+    --cor-logo-escura: #b8860b;
   }
 
   body {
@@ -64,22 +67,23 @@
   }
 
   .radio-logo {
-    width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 18px;
-    background: linear-gradient(135deg, var(--azul) 0%, #3b5bc7 100%);
+    width: 160px; height: 160px; border-radius: 50%; margin: 0 auto 18px;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 12px 30px rgba(30,58,138,.35);
     position: relative;
   }
-  .radio-logo svg { width: 64px; height: 64px; stroke: #fff; }
+  .radio-logo img { 
+    width: 100%; height: 100%; object-fit: contain; 
+    position: relative; z-index: 2;
+  }
   .radio-logo::before, .radio-logo::after {
     content: ''; position: absolute; inset: 0; border-radius: 50%;
-    border: 2px solid rgba(59,91,199,.5); opacity: 0; pointer-events: none;
+    border: 2px solid rgba(212, 175, 55, 0.5); opacity: 0; pointer-events: none; z-index: 1;
   }
   .tocando .radio-logo::before { animation: onda 2s ease-out infinite; }
   .tocando .radio-logo::after { animation: onda 2s ease-out 1s infinite; }
   @keyframes onda {
     0%   { transform: scale(1);   opacity: .7; }
-    100% { transform: scale(1.7); opacity: 0; }
+    100% { transform: scale(1.5); opacity: 0; }
   }
 
   .radio-nome { margin: 0 0 4px; font-size: 24px; font-weight: 800; color: var(--azul); letter-spacing: -.3px; }
@@ -97,12 +101,23 @@
   .status.ao-vivo .dot { background: var(--vermelho); animation: pisca 1.2s infinite; }
   @keyframes pisca { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 
+  /* ===== NOVO LAYOUT: PLAY + VOLUME LADO A LADO ===== */
+  .controles-player {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin: 0 auto 6px;
+  }
+
+  /* Botão de play */
   .btn-play {
     width: 96px; height: 96px; border-radius: 50%; border: none; cursor: pointer;
-    background: linear-gradient(135deg, var(--azul) 0%, #3b5bc7 100%);
+    background: linear-gradient(135deg, var(--cor-logo) 0%, var(--cor-logo-escura) 100%);
     color: #fff; display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 6px; transition: transform .15s, box-shadow .2s;
-    box-shadow: 0 14px 34px rgba(30,58,138,.4);
+    transition: transform .15s, box-shadow .2s;
+    box-shadow: 0 14px 34px rgba(212, 175, 55, .4);
+    flex: 0 0 auto;
   }
   .btn-play:hover { transform: scale(1.04); }
   .btn-play:active { transform: scale(.96); }
@@ -112,37 +127,46 @@
   .tocando .btn-play .icone-play { display: none; }
   .tocando .btn-play .icone-pause { display: block; }
 
-  .dica { font-size: 11.5px; color: #9ca3af; margin: 10px 0 0; line-height: 1.5; }
-
-  .volume-card {
-    margin: 22px auto 0; max-width: 340px;
-    display: flex; align-items: center; gap: 10px;
-    background: #f9fafb; border: 1px solid var(--borda); border-radius: 999px;
-    padding: 8px 14px;
+  /* Volume vertical ao lado do play */
+  .volume-lateral {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: #f9fafb;
+    border: 1px solid var(--borda);
+    border-radius: 20px;
+    padding: 10px 8px;
+    height: 96px; /* mesma altura do botão play */
+    justify-content: center;
   }
-  .volume-card button {
+
+  .volume-lateral button {
     border: none; background: none; cursor: pointer; color: #4b5563;
-    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
     border-radius: 50%; padding: 0; flex: 0 0 auto;
   }
-  .volume-card button:hover { background: #e5e7eb; }
-  .volume-card button svg { width: 20px; height: 20px; }
-  .volume-card input[type="range"] {
+  .volume-lateral button:hover { background: #e5e7eb; }
+  .volume-lateral button svg { width: 18px; height: 18px; }
+
+  /* Slider vertical compacto */
+  .volume-lateral input[type="range"] {
     -webkit-appearance: none; appearance: none;
-    flex: 1; min-width: 0; height: 4px; border-radius: 2px;
-    background: linear-gradient(to right, var(--azul) 0%, var(--azul) 80%, #d1d5db 80%, #d1d5db 100%);
+    width: 4px; height: 44px;
+    border-radius: 2px;
+    background: linear-gradient(to top, var(--azul) 0%, var(--azul) 80%, #d1d5db 80%, #d1d5db 100%);
     outline: none; cursor: pointer; padding: 0; margin: 0;
+    writing-mode: bt-lr;
+    -webkit-appearance: slider-vertical;
   }
-  .volume-card input[type="range"]::-webkit-slider-thumb {
+  .volume-lateral input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
-    width: 16px; height: 16px; border-radius: 50%;
-    background: var(--azul); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer;
-  }
-  .volume-card input[type="range"]::-moz-range-thumb {
     width: 14px; height: 14px; border-radius: 50%;
     background: var(--azul); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer;
   }
-  .volume-card.mudo input[type="range"] { background: #d1d5db; }
+  .volume-lateral.mudo input[type="range"] { background: #d1d5db; }
+
+  .dica { font-size: 11.5px; color: #9ca3af; margin: 10px 0 0; line-height: 1.5; }
 
   /* ===== Rodapé ===== */
   .footer-menu {
@@ -192,11 +216,12 @@
     .btn-voltar { width: 38px; height: 38px; }
     .avatar { width: 40px; height: 40px; }
     .topo h1 { font-size: 15.5px; }
-    .radio-logo { width: 120px; height: 120px; }
-    .radio-logo svg { width: 54px; height: 54px; }
+    .radio-logo { width: 140px; height: 140px; }
     .btn-play { width: 84px; height: 84px; }
     .btn-play svg { width: 36px; height: 36px; }
     .radio-nome { font-size: 21px; }
+    .volume-lateral { height: 84px; padding: 8px 6px; }
+    .volume-lateral input[type="range"] { height: 36px; }
   }
 </style>
 </head>
@@ -217,10 +242,9 @@
 
 <main>
   <section class="radio-card" id="card">
+    
     <div class="radio-logo">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
-      </svg>
+      <img src="./assets/Logo 3D.png" alt="Logo Rádio Olinda" onerror="this.src='https://via.placeholder.com/150?text=Logo+3D'">
     </div>
 
     <h2 class="radio-nome">Rádio Olinda</h2>
@@ -232,22 +256,25 @@
       <span id="statusTexto">Pronto para tocar</span>
     </div>
 
-    <button class="btn-play" id="btnPlay" type="button" aria-label="Reproduzir rádio">
-      <svg class="icone-play" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z"/></svg>
-      <svg class="icone-pause" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
-    </button>
+    <!-- NOVO BLOCO: Play e Volume lado a lado -->
+    <div class="controles-player">
+      <button class="btn-play" id="btnPlay" type="button" aria-label="Reproduzir rádio">
+        <svg class="icone-play" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z"/></svg>
+        <svg class="icone-pause" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
+      </button>
+
+      <div class="volume-lateral" id="volumeBox">
+        <button type="button" id="btnMudo" aria-label="Silenciar">
+          <svg id="iconeVolume" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+        </button>
+        <input type="range" id="volumeRange" min="0" max="100" value="80" aria-label="Volume">
+      </div>
+    </div>
 
     <p class="dica" id="dica">Toque no play para ouvir a rádio.</p>
-
-    <div class="volume-card" id="volumeBox">
-      <button type="button" id="btnMudo" aria-label="Silenciar">
-        <svg id="iconeVolume" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
-        </svg>
-      </button>
-      <input type="range" id="volumeRange" min="0" max="100" value="80" aria-label="Volume">
-    </div>
   </section>
 </main>
 
@@ -360,7 +387,6 @@
 (function () {
   'use strict';
 
-  // --- CONFIGURAÇÃO DE URLS DE FALLBACK ---
   const STREAM_URLS = [
     'https://radio02.logicahost.com.br:7007/stream', 
     'https://radio.saopaulo01.com.br:7014/stream'    
@@ -385,15 +411,15 @@
   let isPlaying = false;
   let isConnecting = false;
 
-  // --- VOLUME ---
   function salvarVolume(v) { try { localStorage.setItem('radio_olinda_volume', String(v)); } catch(e){} }
   function lerVolume() { try { return parseInt(localStorage.getItem('radio_olinda_volume')) || 80; } catch(e){ return 80; } }
 
   function atualizarVisualVolume() {
     const v = audio.muted ? 0 : Math.round(audio.volume * 100);
     volumeRange.value = v;
-    volumeRange.style.background = `linear-gradient(to right, var(--azul) 0%, var(--azul) ${v}%, #d1d5db ${v}%, #d1d5db 100%)`;
+    volumeRange.style.background = `linear-gradient(to top, var(--azul) 0%, var(--azul) ${v}%, #d1d5db ${v}%, #d1d5db 100%)`;
     volumeBox.classList.toggle('mudo', audio.muted || audio.volume === 0);
+    
     if (audio.muted || audio.volume === 0) {
       iconeVolume.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>';
     } else if (audio.volume < 0.5) {
@@ -422,7 +448,6 @@
     atualizarVisualVolume();
   });
 
-  // --- LÓGICA DE PLAY / FALLBACK ---
   function atualizarUI() {
     card.classList.toggle('tocando', isPlaying);
     if (isPlaying) {
@@ -534,7 +559,6 @@
     }
   });
 
-  // --- EVENTOS DE ÁUDIO ---
   audio.addEventListener('playing', () => { isPlaying = true; isConnecting = false; atualizarUI(); });
   audio.addEventListener('pause', () => { isPlaying = false; atualizarUI(); });
   audio.addEventListener('waiting', () => { if(isPlaying) { statusTexto.textContent = 'Carregando...'; } });
@@ -547,7 +571,6 @@
     }
   });
 
-  // --- INICIALIZAÇÃO ---
   audio.volume = lerVolume() / 100;
   atualizarVisualVolume();
   atualizarUI();
