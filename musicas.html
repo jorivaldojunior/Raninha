@@ -445,6 +445,22 @@
   .player.tocando .pb-play .i-pause { display:block; }
   .pb:disabled { opacity:.4; cursor:default; }
 
+
+  .btn-sec { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:10px;
+    background:#fff; color:var(--azul); border:2px solid #bfdbfe; border-radius:12px; padding:11px 16px;
+    font-size:14px; font-weight:600; cursor:pointer; }
+  .btn-sec:hover { background:#eff6ff; }
+  .btn-sec:disabled { opacity:.65; cursor:wait; }
+  .pastas { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .pasta { display:flex; align-items:center; gap:2px; background:#f3f4f6; border-radius:999px; padding:4px 4px 4px 12px;
+    font-size:12.5px; font-weight:600; color:#374151; max-width:100%; }
+  .pasta-nome { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pasta button { flex:0 0 auto; border:none; background:transparent; width:28px; height:28px; border-radius:50%; cursor:pointer; color:#6b7280; font-size:15px; line-height:1; }
+  .pasta button:hover { background:#e5e7eb; color:#1f2937; }
+  .aviso { margin-top:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:12px;
+    font-size:13px; color:#92400e; line-height:1.5; display:flex; flex-direction:column; gap:8px; }
+  .aviso button { align-self:flex-start; border:none; background:#d97706; color:#fff; font-weight:700; font-size:13px; padding:8px 14px; border-radius:10px; cursor:pointer; }
+
   @media (min-width:641px) { .player { bottom:0; } body { padding-bottom: calc(var(--player-h) + 16px); } }
 </style>
 </head>
@@ -650,14 +666,17 @@
 <main>
   <section class="bloco">
     <h2 class="titulo-pag">Minhas músicas</h2>
-    <p class="sub-pag">Adicione aqui as músicas que você baixou no aparelho. Elas ficam guardadas no app e tocam mesmo sem internet.</p>
+    <p class="sub-pag" id="subPag">Conecte a pasta onde estão suas músicas uma única vez. Depois disso o app mostra tudo sozinho toda vez que você abrir, sem precisar adicionar nada, e toca mesmo sem internet.</p>
 
-    <button class="btn-add" id="btnAdd" type="button">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-      Adicionar músicas
+    <button class="btn-add" id="btnPasta" type="button">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+      Conectar pasta de músicas
     </button>
+    <button class="btn-sec" id="btnAdd" type="button">Adicionar arquivos soltos</button>
     <input type="file" id="arquivos" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
     <p class="progresso-add" id="progressoAdd" role="status"></p>
+    <div class="aviso" id="aviso" hidden></div>
+    <div class="pastas" id="pastas" hidden></div>
 
     <div class="barra-lista">
       <input type="search" class="busca" id="busca" placeholder="Buscar nas minhas músicas" aria-label="Buscar nas minhas músicas">
@@ -666,10 +685,7 @@
 
     <ul class="lista" id="lista"></ul>
 
-    <div class="vazio" id="vazio" hidden>
-      <span class="emoji">🎵</span>
-      Nenhuma música salva ainda.<br>Toque em <b>Adicionar músicas</b> e escolha os arquivos baixados no seu aparelho.
-    </div>
+    <div class="vazio" id="vazio" hidden></div>
 
     <div class="rodape-lista">
       <span class="armaz" id="armaz"></span>
@@ -865,163 +881,328 @@
   'use strict';
 
   // ===== Banco local (IndexedDB) =====
-  const DB_NOME = 'terco_musicas', STORE = 'faixas';
+  // faixas = arquivos adicionados à mão (copiados para o app)
+  // pastas = pastas conectadas (guardamos só o "atalho" e a lista de músicas)
+  const DB_NOME = 'terco_musicas', FAIXAS = 'faixas', PASTAS = 'pastas';
   let db;
   function abrirBanco() {
     return new Promise((ok, erro) => {
-      const req = indexedDB.open(DB_NOME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      const req = indexedDB.open(DB_NOME, 2);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(FAIXAS)) d.createObjectStore(FAIXAS, { keyPath: 'id', autoIncrement: true });
+        if (!d.objectStoreNames.contains(PASTAS)) d.createObjectStore(PASTAS, { keyPath: 'id', autoIncrement: true });
+      };
       req.onsuccess = () => ok(req.result);
       req.onerror = () => erro(req.error);
     });
   }
-  function tx(modo) { return db.transaction(STORE, modo).objectStore(STORE); }
-  function req2p(r) { return new Promise((ok, erro) => { r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); }); }
-  const dbTodas = () => req2p(tx('readonly').getAll());
-  const dbAdd = f => req2p(tx('readwrite').add(f));
-  const dbDel = id => req2p(tx('readwrite').delete(id));
-  const dbLimpar = () => req2p(tx('readwrite').clear());
+  const st = (nome, modo) => db.transaction(nome, modo).objectStore(nome);
+  const req2p = r => new Promise((ok, erro) => { r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+  function dbFaixasMeta() {
+    return new Promise((ok, erro) => {
+      const out = [], r = st(FAIXAS, 'readonly').openCursor();
+      r.onsuccess = () => {
+        const c = r.result;
+        if (c) { const { id, nome, tamanho, adicionada } = c.value; out.push({ id, nome, tamanho, adicionada }); c.continue(); }
+        else ok(out);
+      };
+      r.onerror = () => erro(r.error);
+    });
+  }
 
   // ===== Elementos =====
   const $ = id => document.getElementById(id);
   const audio = $('audio'), player = $('player');
   const lista = $('lista'), vazio = $('vazio'), contagem = $('contagem');
   const busca = $('busca'), armaz = $('armaz'), btnLimpar = $('btnLimpar');
-  const progressoAdd = $('progressoAdd'), btnAdd = $('btnAdd'), arquivos = $('arquivos');
+  const progresso = $('progressoAdd'), btnAdd = $('btnAdd'), btnPasta = $('btnPasta'), arquivos = $('arquivos');
+  const pastasEl = $('pastas'), avisoEl = $('aviso');
   const pNome = $('pNome'), pAtual = $('pAtual'), pTotal = $('pTotal'), pBarra = $('pBarra');
 
   // ===== Estado =====
-  let faixas = [];          // sem o blob, só metadados
-  let atualId = null;       // id da faixa carregada
-  let urlAtual = null;
+  let importadas = [];      // metadados dos arquivos adicionados à mão
+  let pastas = [];          // pastas conectadas (com a lista de faixas e handles)
+  let faixas = [];          // lista final mostrada na tela
+  let pendentes = [];       // ids de pastas aguardando liberação de acesso
+  let atualKey = null, urlAtual = null;
   let aleatorio = false, repetir = false, arrastando = false;
 
-  const fmtTempo = s => {
-    if (!isFinite(s)) return '0:00';
-    s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  };
+  const SUPORTA_PASTA = typeof window.showDirectoryPicker === 'function';
+  const AUDIO_RE = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i;
+
+  const fmtTempo = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const fmtTam = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const limparNome = n => n.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-  // ===== Lista =====
-  async function carregar() {
-    const todas = await dbTodas();
-    faixas = todas.map(({ id, nome, tamanho, adicionada }) => ({ id, nome, tamanho, adicionada }))
-                  .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
-    desenhar();
-    atualizarArmazenamento();
+  // ===== Montagem da lista =====
+  function montarFaixas() {
+    const t = [];
+    importadas.forEach(f => t.push({ key: 'i' + f.id, nome: f.nome, meta: fmtTam(f.tamanho), origem: 'importada', id: f.id }));
+    pastas.forEach(p => {
+      const ocultas = new Set(p.ocultas || []);
+      (p.faixas || []).forEach(f => {
+        if (ocultas.has(f.caminho)) return;
+        const partes = f.caminho.split('/'); const arq = partes.pop();
+        t.push({ key: 'p' + p.id + ':' + f.caminho, nome: limparNome(arq), meta: '📁 ' + [p.nome, ...partes].join(' / '),
+                 origem: 'pasta', pastaId: p.id, caminho: f.caminho, handle: f.handle });
+      });
+    });
+    t.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+    faixas = t;
   }
 
-  function visiveis() {
-    const q = norm(busca.value.trim());
-    return q ? faixas.filter(f => norm(f.nome).includes(q)) : faixas;
-  }
+  const visiveis = () => { const q = norm(busca.value.trim()); return q ? faixas.filter(f => norm(f.nome).includes(q)) : faixas; };
 
   const SVG_NOTA = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>';
   const SVG_LIXO = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
 
   function desenhar() {
-    const v = visiveis();
+    const v = visiveis(), total = faixas.length;
     lista.innerHTML = v.map((f, i) => `
-      <li class="faixa${f.id === atualId ? ' tocando-agora' : ''}" data-id="${f.id}">
-        <div class="ico">${f.id === atualId ? SVG_NOTA : i + 1}</div>
-        <div class="info">
-          <div class="nome">${esc(f.nome)}</div>
-          <div class="meta">${fmtTam(f.tamanho)}</div>
-        </div>
-        <button class="btn-del" type="button" data-del="${f.id}" aria-label="Excluir ${esc(f.nome)}">${SVG_LIXO}</button>
+      <li class="faixa${f.key === atualKey ? ' tocando-agora' : ''}" data-key="${esc(f.key)}">
+        <div class="ico">${f.key === atualKey ? SVG_NOTA : i + 1}</div>
+        <div class="info"><div class="nome">${esc(f.nome)}</div><div class="meta">${esc(f.meta)}</div></div>
+        <button class="btn-del" type="button" data-del="${esc(f.key)}" aria-label="Remover ${esc(f.nome)}">${SVG_LIXO}</button>
       </li>`).join('');
-    const total = faixas.length;
-    vazio.hidden = total > 0;
-    btnLimpar.hidden = total === 0;
-    contagem.textContent = total ? (v.length === total ? total + (total === 1 ? ' música' : ' músicas') : v.length + ' de ' + total) : '';
-    $('busca').parentElement.hidden = total === 0;
     if (total && !v.length) lista.innerHTML = '<li class="vazio">Nenhuma música encontrada.</li>';
-    atualizarBotoesNav();
+
+    vazio.hidden = total > 0;
+    if (!total) {
+      vazio.innerHTML = '<span class="emoji">🎵</span>' + (pastas.length
+        ? 'Nenhuma música encontrada na pasta conectada.<br>Toque em ↻ para atualizar ou conecte outra pasta.'
+        : SUPORTA_PASTA
+          ? 'Nenhuma música por aqui ainda.<br>Toque em <b>Conectar pasta de músicas</b> e escolha a pasta onde ficam as músicas do seu celular.'
+          : 'Nenhuma música por aqui ainda.<br>Toque em <b>Adicionar arquivos soltos</b> e escolha as músicas do seu aparelho.');
+    }
+    busca.parentElement.hidden = total === 0;
+    contagem.textContent = total ? (v.length === total ? total + (total === 1 ? ' música' : ' músicas') : v.length + ' de ' + total) : '';
+    btnLimpar.hidden = importadas.length === 0;
+    btnLimpar.textContent = 'Excluir arquivos adicionados (' + importadas.length + ')';
+    $('pAnterior').disabled = $('pProxima').disabled = v.length === 0;
+    $('pPlay').disabled = v.length === 0 && atualKey === null;
+  }
+
+  function desenharPastas() {
+    pastasEl.hidden = pastas.length === 0;
+    pastasEl.innerHTML = pastas.map(p => `
+      <div class="pasta">
+        <span class="pasta-nome">📁 ${esc(p.nome)} · ${(p.faixas || []).length}</span>
+        <button type="button" data-atu="${p.id}" aria-label="Atualizar pasta ${esc(p.nome)}" title="Atualizar">↻</button>
+        <button type="button" data-rem="${p.id}" aria-label="Desconectar pasta ${esc(p.nome)}" title="Desconectar">✕</button>
+      </div>`).join('');
   }
 
   async function atualizarArmazenamento() {
     try {
       if (navigator.storage && navigator.storage.estimate) {
         const e = await navigator.storage.estimate();
-        armaz.textContent = 'Espaço usado: ' + fmtTam(e.usage || 0) + (e.quota ? ' de ' + fmtTam(e.quota) : '');
+        armaz.textContent = 'Espaço usado pelo app: ' + fmtTam(e.usage || 0);
       }
     } catch (_) {}
   }
 
-  // ===== Adicionar =====
+  async function recarregarDados() {
+    importadas = await dbFaixasMeta();
+    pastas = await req2p(st(PASTAS, 'readonly').getAll());
+    montarFaixas(); desenharPastas(); desenhar(); atualizarArmazenamento();
+  }
+
+  // ===== Pastas conectadas =====
+  async function temPermissao(p) {
+    try { return (await p.handle.queryPermission({ mode: 'read' })) === 'granted'; } catch (_) { return false; }
+  }
+  async function garantirPermissao(p) {
+    try {
+      const o = { mode: 'read' };
+      if ((await p.handle.queryPermission(o)) === 'granted') return true;
+      return (await p.handle.requestPermission(o)) === 'granted';
+    } catch (_) { return false; }
+  }
+
+  async function varrer(dir, prefixo, out) {
+    try {
+      for await (const [nome, h] of dir.entries()) {
+        if (nome.startsWith('.')) continue;                 // ignora ocultos e lixeira
+        if (h.kind === 'directory') await varrer(h, prefixo + nome + '/', out);
+        else if (AUDIO_RE.test(nome)) {
+          out.push({ caminho: prefixo + nome, handle: h });
+          if (out.length % 25 === 0) progresso.textContent = 'Procurando músicas... ' + out.length;
+        }
+      }
+    } catch (e) { console.warn('Pasta ilegível:', prefixo, e); }
+  }
+
+  async function escanear(p) {
+    const out = [];
+    progresso.textContent = 'Procurando músicas em "' + p.nome + '"...';
+    await varrer(p.handle, '', out);
+    p.faixas = out;
+    p.atualizada = Date.now();
+    await req2p(st(PASTAS, 'readwrite').put(p));
+    return out.length;
+  }
+
+  function mostrarAviso() {
+    if (!pendentes.length) { avisoEl.hidden = true; return; }
+    const nomes = pastas.filter(p => pendentes.includes(p.id)).map(p => '“' + esc(p.nome) + '”').join(', ');
+    avisoEl.innerHTML = '<span>Suas músicas já estão na lista. Para buscar músicas novas em ' + nomes +
+      ', o navegador precisa que você libere o acesso à pasta.</span><button type="button" id="btnLiberar">Liberar e atualizar</button>';
+    avisoEl.hidden = false;
+  }
+
+  async function varrerTodas() {
+    if (!pastas.length) return;
+    pendentes = [];
+    for (const p of pastas) {
+      if (await temPermissao(p)) await escanear(p); else pendentes.push(p.id);
+    }
+    progresso.textContent = '';
+    await recarregarDados();
+    mostrarAviso();
+  }
+
+  avisoEl.addEventListener('click', async e => {
+    if (!e.target.closest('#btnLiberar')) return;
+    const alvo = pastas.filter(p => pendentes.includes(p.id));
+    for (const p of alvo) { if (await garantirPermissao(p)) { await escanear(p); pendentes = pendentes.filter(x => x !== p.id); } }
+    progresso.textContent = '';
+    await recarregarDados(); mostrarAviso();
+  });
+
+  if (!SUPORTA_PASTA) {
+    btnPasta.hidden = true;
+    btnAdd.className = 'btn-add'; btnAdd.style.marginTop = '0';
+    btnAdd.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg> Adicionar músicas';
+    $('subPag').textContent = 'Este navegador não permite conectar uma pasta automaticamente. Adicione suas músicas aqui; elas ficam guardadas no app e tocam mesmo sem internet.';
+  }
+
+  btnPasta.addEventListener('click', async () => {
+    let h;
+    try {
+      try { h = await window.showDirectoryPicker({ id: 'musicas', mode: 'read', startIn: 'music' }); }
+      catch (e) { if (e && e.name === 'TypeError') h = await window.showDirectoryPicker({ mode: 'read' }); else throw e; }
+    } catch (e) {
+      if (!e || e.name !== 'AbortError') progresso.textContent = 'Não foi possível abrir essa pasta. Tente escolher a pasta "Music" ou uma subpasta específica.';
+      return;
+    }
+    btnPasta.disabled = true;
+    try {
+      let reg = null;
+      for (const p of pastas) { try { if (await p.handle.isSameEntry(h)) { reg = p; break; } } catch (_) {} }
+      if (!reg) {
+        reg = { nome: h.name, handle: h, faixas: [], ocultas: [] };
+        reg.id = await req2p(st(PASTAS, 'readwrite').add(reg));
+      }
+      const n = await escanear(reg);
+      progresso.textContent = n ? n + (n === 1 ? ' música encontrada' : ' músicas encontradas') : 'Nenhuma música encontrada nessa pasta.';
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+      await recarregarDados();
+    } catch (e) { console.error(e); progresso.textContent = 'Erro ao ler a pasta.'; }
+    btnPasta.disabled = false;
+  });
+
+  pastasEl.addEventListener('click', async e => {
+    const atu = e.target.closest('[data-atu]'), rem = e.target.closest('[data-rem]');
+    if (atu) {
+      const p = pastas.find(x => x.id === Number(atu.dataset.atu)); if (!p) return;
+      if (await garantirPermissao(p)) { await escanear(p); pendentes = pendentes.filter(x => x !== p.id); progresso.textContent = ''; await recarregarDados(); mostrarAviso(); }
+      else progresso.textContent = 'Acesso à pasta não liberado.';
+    } else if (rem) {
+      const p = pastas.find(x => x.id === Number(rem.dataset.rem)); if (!p) return;
+      abrirModalEx('Desconectar pasta', `A pasta "${p.nome}" será desconectada do app. Os arquivos continuam no seu celular.`, async () => {
+        if (faixas.find(f => f.key === atualKey && f.pastaId === p.id)) pararPlayer();
+        await req2p(st(PASTAS, 'readwrite').delete(p.id));
+        pendentes = pendentes.filter(x => x !== p.id);
+        await recarregarDados(); mostrarAviso();
+      });
+    }
+  });
+
+  // ===== Arquivos soltos =====
   btnAdd.addEventListener('click', () => arquivos.click());
   arquivos.addEventListener('change', async () => {
-    const lote = [...arquivos.files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name));
+    const lote = [...arquivos.files].filter(f => f.type.startsWith('audio/') || AUDIO_RE.test(f.name));
     arquivos.value = '';
-    if (!lote.length) { progressoAdd.textContent = 'Nenhum arquivo de áudio foi selecionado.'; return; }
+    if (!lote.length) { progresso.textContent = 'Nenhum arquivo de áudio foi selecionado.'; return; }
     btnAdd.disabled = true;
-    const jaTem = new Set(faixas.map(f => f.nome + '|' + f.tamanho));
+    const jaTem = new Set(importadas.map(f => f.nome + '|' + f.tamanho));
     let ok = 0, repetidas = 0, falhas = 0;
     for (let i = 0; i < lote.length; i++) {
       const f = lote[i];
-      progressoAdd.textContent = `Salvando ${i + 1} de ${lote.length}...`;
+      progresso.textContent = `Salvando ${i + 1} de ${lote.length}...`;
       const nome = limparNome(f.name);
       if (jaTem.has(nome + '|' + f.size)) { repetidas++; continue; }
       try {
-        await dbAdd({ nome, tamanho: f.size, tipo: f.type || 'audio/mpeg', adicionada: Date.now(), blob: f });
+        await req2p(st(FAIXAS, 'readwrite').add({ nome, tamanho: f.size, tipo: f.type || 'audio/mpeg', adicionada: Date.now(), blob: f }));
         jaTem.add(nome + '|' + f.size); ok++;
-      } catch (e) {
-        console.error(e); falhas++;
-        if (e && e.name === 'QuotaExceededError') break;
-      }
+      } catch (e) { console.error(e); falhas++; if (e && e.name === 'QuotaExceededError') break; }
     }
     const partes = [];
     if (ok) partes.push(ok + (ok === 1 ? ' música salva' : ' músicas salvas'));
     if (repetidas) partes.push(repetidas + ' já existia' + (repetidas === 1 ? '' : 'm'));
     if (falhas) partes.push(falhas + ' não coube' + (falhas === 1 ? '' : 'ram') + ' (sem espaço?)');
-    progressoAdd.textContent = partes.join(' • ');
+    progresso.textContent = partes.join(' • ');
     btnAdd.disabled = false;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
-    await carregar();
+    await recarregarDados();
   });
 
   // ===== Reprodução =====
-  async function tocar(id) {
-    const reg = await req2p(tx('readonly').get(id));
-    if (!reg) return;
+  function pararPlayer() {
+    audio.pause(); audio.removeAttribute('src'); audio.load(); atualKey = null;
+    pNome.textContent = 'Escolha uma música'; pAtual.textContent = '0:00'; pTotal.textContent = '0:00'; pBarra.value = 0;
+  }
+
+  async function tocar(key) {
+    const t = faixas.find(f => f.key === key); if (!t) return;
+    let arquivo;
+    try {
+      if (t.origem === 'pasta') {
+        const p = pastas.find(x => x.id === t.pastaId);
+        if (!p || !(await garantirPermissao(p))) { pNome.textContent = 'Acesso à pasta não liberado'; return; }
+        arquivo = await t.handle.getFile();
+      } else {
+        const reg = await req2p(st(FAIXAS, 'readonly').get(t.id)); if (!reg) return;
+        arquivo = reg.blob;
+      }
+    } catch (e) {
+      console.warn(e);
+      pNome.textContent = 'Arquivo não encontrado: ' + t.nome;
+      if (t.origem === 'pasta') varrerTodas();          // atualiza a lista (o arquivo sumiu)
+      return;
+    }
     if (urlAtual) URL.revokeObjectURL(urlAtual);
-    urlAtual = URL.createObjectURL(reg.blob);
-    atualId = id;
+    urlAtual = URL.createObjectURL(arquivo);
+    atualKey = key;
     audio.src = urlAtual;
-    pNome.textContent = reg.nome;
+    pNome.textContent = t.nome;
     try { await audio.play(); } catch (e) { console.warn(e); }
-    desenhar();
-    mediaSession(reg.nome);
+    desenhar(); mediaSession(t.nome);
     const el = lista.querySelector('.faixa.tocando-agora');
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  function posAtual() { return visiveis().findIndex(f => f.id === atualId); }
+  const posAtual = () => visiveis().findIndex(f => f.key === atualKey);
   function proxima(auto) {
     const v = visiveis(); if (!v.length) return;
     let i = posAtual();
     if (aleatorio && v.length > 1) { let n; do { n = Math.floor(Math.random() * v.length); } while (n === i); i = n; }
     else i = i + 1;
     if (i >= v.length) { if (repetir || !auto) i = 0; else { audio.pause(); return; } }
-    tocar(v[i].id);
+    tocar(v[i].key);
   }
   function anterior() {
     const v = visiveis(); if (!v.length) return;
     if (audio.currentTime > 3) { audio.currentTime = 0; return; }
     let i = posAtual() - 1; if (i < 0) i = v.length - 1;
-    tocar(v[i].id);
-  }
-
-  function atualizarBotoesNav() {
-    const sem = visiveis().length === 0;
-    $('pAnterior').disabled = sem; $('pProxima').disabled = sem; $('pPlay').disabled = sem && atualId === null;
+    tocar(v[i].key);
   }
 
   $('pPlay').addEventListener('click', () => {
-    if (atualId === null) { const v = visiveis(); if (v.length) tocar(v[0].id); return; }
+    if (atualKey === null) { const v = visiveis(); if (v.length) tocar(v[0].key); return; }
     audio.paused ? audio.play() : audio.pause();
   });
   $('pProxima').addEventListener('click', () => proxima(false));
@@ -1037,7 +1218,7 @@
     pAtual.textContent = fmtTempo(audio.currentTime);
     if (!arrastando && audio.duration) pBarra.value = Math.round(audio.currentTime / audio.duration * 1000);
   });
-  audio.addEventListener('error', () => { pNome.textContent = 'Não foi possível tocar este arquivo'; });
+  audio.addEventListener('error', () => { if (audio.getAttribute('src')) pNome.textContent = 'Não foi possível tocar este arquivo'; });
   pBarra.addEventListener('input', () => { arrastando = true; if (audio.duration) pAtual.textContent = fmtTempo(pBarra.value / 1000 * audio.duration); });
   pBarra.addEventListener('change', () => { if (audio.duration) audio.currentTime = pBarra.value / 1000 * audio.duration; arrastando = false; });
 
@@ -1052,19 +1233,20 @@
     } catch (_) {}
   }
 
-  // ===== Clique na lista / excluir =====
+  // ===== Lista: tocar / remover =====
   lista.addEventListener('click', e => {
     const del = e.target.closest('[data-del]');
-    if (del) { e.stopPropagation(); pedirExclusao(Number(del.dataset.del)); return; }
+    if (del) { e.stopPropagation(); pedirExclusao(del.dataset.del); return; }
     const li = e.target.closest('.faixa');
-    if (li) tocar(Number(li.dataset.id));
+    if (li) tocar(li.dataset.key);
   });
   busca.addEventListener('input', desenhar);
 
   const modalEx = $('modalExcluir');
   let acaoExcluir = null;
-  function abrirModalEx(titulo, texto, acao) {
+  function abrirModalEx(titulo, texto, acao, rotulo) {
     $('modalExcluirTitulo').textContent = titulo; $('modalExcluirTexto').textContent = texto;
+    $('btnExcluirSim').textContent = rotulo || 'Confirmar';
     acaoExcluir = acao; modalEx.classList.add('active'); document.body.style.overflow = 'hidden';
   }
   function fecharModalEx() { modalEx.classList.remove('active'); document.body.style.overflow = ''; acaoExcluir = null; }
@@ -1072,26 +1254,34 @@
   modalEx.addEventListener('click', e => { if (e.target === modalEx) fecharModalEx(); });
   $('btnExcluirSim').addEventListener('click', async () => { const a = acaoExcluir; fecharModalEx(); if (a) await a(); });
 
-  function pedirExclusao(id) {
-    const f = faixas.find(x => x.id === id); if (!f) return;
-    abrirModalEx('Excluir música', `"${f.nome}" será removida do aparelho. Deseja continuar?`, async () => {
-      if (id === atualId) { audio.pause(); audio.removeAttribute('src'); audio.load(); atualId = null; pNome.textContent = 'Escolha uma música'; pAtual.textContent = '0:00'; pTotal.textContent = '0:00'; pBarra.value = 0; }
-      await dbDel(id); await carregar();
-    });
+  function pedirExclusao(key) {
+    const t = faixas.find(x => x.key === key); if (!t) return;
+    if (t.origem === 'importada') {
+      abrirModalEx('Excluir música', `"${t.nome}" será apagada do app. Deseja continuar?`, async () => {
+        if (key === atualKey) pararPlayer();
+        await req2p(st(FAIXAS, 'readwrite').delete(t.id)); await recarregarDados();
+      }, 'Excluir');
+    } else {
+      abrirModalEx('Tirar da lista', `"${t.nome}" deixará de aparecer na lista do app. O arquivo continua no seu celular.`, async () => {
+        if (key === atualKey) pararPlayer();
+        const p = pastas.find(x => x.id === t.pastaId); if (!p) return;
+        p.ocultas = [...new Set([...(p.ocultas || []), t.caminho])];
+        await req2p(st(PASTAS, 'readwrite').put(p)); await recarregarDados();
+      }, 'Tirar da lista');
+    }
   }
   btnLimpar.addEventListener('click', () => {
-    abrirModalEx('Excluir todas', 'Todas as músicas salvas serão removidas do aparelho. Deseja continuar?', async () => {
-      audio.pause(); audio.removeAttribute('src'); audio.load(); atualId = null;
-      pNome.textContent = 'Escolha uma música'; pAtual.textContent = '0:00'; pTotal.textContent = '0:00'; pBarra.value = 0;
-      await dbLimpar(); await carregar();
-    });
+    abrirModalEx('Excluir arquivos adicionados', 'Todos os arquivos adicionados à mão serão apagados do app. As músicas das pastas conectadas não são afetadas.', async () => {
+      if (faixas.find(f => f.key === atualKey && f.origem === 'importada')) pararPlayer();
+      await req2p(st(FAIXAS, 'readwrite').clear()); await recarregarDados();
+    }, 'Excluir todos');
   });
 
   // ===== Início =====
-  abrirBanco().then(b => { db = b; return carregar(); }).catch(e => {
+  abrirBanco().then(async b => { db = b; await recarregarDados(); await varrerTodas(); }).catch(e => {
     console.error(e);
-    progressoAdd.textContent = 'Este navegador não permitiu guardar músicas (modo privado?).';
-    btnAdd.disabled = true;
+    progresso.textContent = 'Este navegador não permitiu guardar dados do app (modo privado?).';
+    btnAdd.disabled = true; btnPasta.disabled = true;
   });
 })();
 </script>
