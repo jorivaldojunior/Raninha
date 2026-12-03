@@ -19,6 +19,8 @@
     --azul2: #1e40af;
     --vermelho: #b91c1c;
     --borda: #e5e7eb;
+    
+    /* CORES DO BOTÃO PLAY (Harmonizadas com a logo 3D) */
     --cor-logo: #d4af37;
     --cor-logo-escura: #b8860b;
   }
@@ -31,6 +33,11 @@
     padding-bottom: calc(var(--footer-total) + 24px);
   }
 
+  /* ===== Cabeçalho e menu lateral (padrão Liturgia) ===== */
+
+        /* ============================================================
+           MENU LATERAL — padrão da HOME
+           ============================================================ */
         #menu {
             position: fixed;
             top: 0;
@@ -159,6 +166,7 @@
         .whatsapp-btn:hover { transform: scale(1.12); background: #1ebe57; }
         .whatsapp-btn svg { width: 1.05rem; height: 1.05rem; fill: white; }
 
+        /* MODAL */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -211,6 +219,7 @@
         .modal-btn:active { transform: scale(0.95); }
 
 
+        /* Classes utilitárias usadas no menu e no cabeçalho (sem depender do Tailwind) */
         :is(#menu, .header-white, .modal-overlay) .absolute { position:absolute; }
         :is(#menu, .header-white, .modal-overlay) .relative { position:relative; }
         :is(#menu, .header-white, .modal-overlay) .sticky { position:sticky; }
@@ -294,12 +303,14 @@
         :is(#menu, .header-white) .space-y-4 > * + * { margin-top: 1rem; }
         @media (min-width: 640px) { .header-white .sm\:block { display: block; } }
 
+        /* Ajustes básicos para o menu, cabeçalho e modal (sem o reset do Tailwind) */
         :where(#menu, .header-white) a { text-decoration: none; color: inherit; }
         :where(#menu, .header-white) :is(p, h1, h2, h3) { margin: 0; }
         :where(#menu, .header-white) button { border: none; background: transparent; padding: 0; cursor: pointer; font: inherit; color: inherit; }
         :where(#menu, .header-white) :is(img, svg) { display: block; }
         .header-white { position: sticky; top: 0; z-index: 40; }
 
+  /* ===== Rodapé ===== */
   .footer-menu {
     display: none; position: fixed; bottom: 0; left: 0; right: 0;
     background: white; box-shadow: 0 -4px 20px rgba(0,0,0,.1); z-index: 100;
@@ -351,6 +362,7 @@
     .volume-lateral input[type="range"] { height: 36px; }
   }
 
+  /* ===== Minhas músicas ===== */
   :root { --player-h: 128px; }
   body { padding-bottom: calc(var(--footer-total) + var(--player-h) + 16px); }
   main { max-width: 820px; margin: 0 auto; padding: 20px 16px 8px; }
@@ -410,6 +422,7 @@
   .btn-limpar { border:none; background:none; color:#dc2626; font-size:12px; font-weight:600; cursor:pointer; padding:6px 8px; border-radius:8px; }
   .btn-limpar:hover { background:#fef2f2; }
 
+  /* Player fixo acima do rodapé */
   .player {
     position:fixed; left:0; right:0; bottom:var(--footer-total); z-index:90;
     background:#fff; border-top:1px solid var(--borda); box-shadow:0 -6px 20px rgba(0,0,0,.08);
@@ -453,6 +466,7 @@
 </head>
 <body>
 
+    <!-- MODAL DE CONFIRMAÇÃO -->
     <div id="modalSair" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-icon">
@@ -472,6 +486,7 @@
         </div>
     </div>
 
+    <!-- MENU LATERAL — padrão HOME -->
     <aside id="menu" role="navigation" aria-label="Menu lateral">
 
         <div class="menu-top relative bg-white p-6 border-b border-gray-100">
@@ -651,19 +666,14 @@
 <main>
   <section class="bloco">
     <h2 class="titulo-pag">Minhas músicas</h2>
-    <p class="sub-pag" id="subPag">Para trazer uma pasta inteira de uma vez, use o botão <b>Selecionar pasta inteira</b> abaixo. As músicas são copiadas para o app e funcionam mesmo sem internet.</p>
+    <p class="sub-pag" id="subPag">Escolha a pasta onde estão suas músicas uma única vez. O app copia todas para dentro dele de uma vez só. Depois elas aparecem aqui sozinhas e tocam mesmo sem internet.</p>
 
-    <!-- BOTÃO PRINCIPAL: seleção de pasta inteira via input webkitdirectory (funciona em todo Android) -->
     <button class="btn-add" id="btnPasta" type="button">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
-      Selecionar pasta inteira
+      Importar pasta de músicas
     </button>
-    <!-- input webkitdirectory: retorna TODOS os File da pasta de uma vez, sem depender de handle -->
-    <input type="file" id="pastaInput" webkitdirectory directory multiple hidden>
-
     <button class="btn-sec" id="btnAdd" type="button">Adicionar arquivos soltos</button>
     <input type="file" id="arquivos" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
-
     <p class="progresso-add" id="progressoAdd" role="status"></p>
     <div class="aviso" id="aviso" hidden></div>
     <div class="pastas" id="pastas" hidden></div>
@@ -819,6 +829,9 @@
   </div>
 </nav>
 <script>
+        // ================================================================
+        // MENU LATERAL — padrão HOME
+        // ================================================================
         const menu = document.getElementById("menu");
         let aberto = false;
 
@@ -868,13 +881,13 @@
   'use strict';
 
   // ===== Banco local (IndexedDB) =====
-  // faixas = TODOS os áudios salvos como Blob (soltos e de pasta), prontos para tocar.
-  // pastas = metadados (nome) das pastas importadas, só para exibir chips e agrupar exclusão.
+  // faixas = todas as músicas, já copiadas para dentro do app (vêm de pasta ou soltas)
+  // pastas = pastas que você importou (para buscar músicas novas depois)
   const DB_NOME = 'terco_musicas', FAIXAS = 'faixas', PASTAS = 'pastas';
   let db;
   function abrirBanco() {
     return new Promise((ok, erro) => {
-      const req = indexedDB.open(DB_NOME, 4); // v4: esquema unificado por blob
+      const req = indexedDB.open(DB_NOME, 2);
       req.onupgradeneeded = () => {
         const d = req.result;
         if (!d.objectStoreNames.contains(FAIXAS)) d.createObjectStore(FAIXAS, { keyPath: 'id', autoIncrement: true });
@@ -903,19 +916,18 @@
   const audio = $('audio'), player = $('player');
   const lista = $('lista'), vazio = $('vazio'), contagem = $('contagem');
   const busca = $('busca'), armaz = $('armaz'), btnLimpar = $('btnLimpar');
-  const progresso = $('progressoAdd');
-  const btnPasta = $('btnPasta'), pastaInput = $('pastaInput');
-  const btnAdd = $('btnAdd'), arquivos = $('arquivos');
+  const progresso = $('progressoAdd'), btnAdd = $('btnAdd'), btnPasta = $('btnPasta'), arquivos = $('arquivos');
   const pastasEl = $('pastas'), avisoEl = $('aviso');
   const pNome = $('pNome'), pAtual = $('pAtual'), pTotal = $('pTotal'), pBarra = $('pBarra');
 
   // ===== Estado =====
-  let importadas = [];   // metadados de todos os blobs salvos
-  let pastas = [];       // metadados das pastas importadas
-  let faixas = [];       // lista final
-  let atualKey = null, urlAtual = null;
+  let faixas = [];          // músicas mostradas na tela
+  let pastas = [];          // pastas importadas
+  let pendentes = [];       // pastas aguardando liberação de acesso para buscar novidades
+  let atualId = null, urlAtual = null, ocupado = false;
   let aleatorio = false, repetir = false, arrastando = false;
 
+  const SUPORTA_PASTA = typeof window.showDirectoryPicker === 'function';
   const AUDIO_RE = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i;
 
   const fmtTempo = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -923,59 +935,48 @@
   const limparNome = n => n.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-  // ===== Montagem da lista =====
-  function montarFaixas() {
-    const t = [];
-    importadas.forEach(f => {
-      const infoPasta = f.pastaId ? pastas.find(p => p.id === f.pastaId) : null;
-      t.push({
-        key: 'i' + f.id,
-        nome: f.nome,
-        meta: fmtTam(f.tamanho) + (infoPasta ? ' · 📁 ' + infoPasta.nome : ''),
-        id: f.id
-      });
-    });
-    t.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
-    faixas = t;
-  }
+  const chave = (nome, tam) => nome + '|' + tam;
+  // Copia de verdade os bytes (o navegador pode guardar só uma referência ao arquivo original)
+  async function copiarBlob(arq) { return new Blob([await arq.arrayBuffer()], { type: arq.type || 'audio/mpeg' }); }
 
   const visiveis = () => { const q = norm(busca.value.trim()); return q ? faixas.filter(f => norm(f.nome).includes(q)) : faixas; };
 
   const SVG_NOTA = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>';
   const SVG_LIXO = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
 
+  // ===== Desenho =====
   function desenhar() {
     const v = visiveis(), total = faixas.length;
     lista.innerHTML = v.map((f, i) => `
-      <li class="faixa${f.key === atualKey ? ' tocando-agora' : ''}" data-key="${esc(f.key)}">
-        <div class="ico">${f.key === atualKey ? SVG_NOTA : i + 1}</div>
-        <div class="info"><div class="nome">${esc(f.nome)}</div><div class="meta">${esc(f.meta)}</div></div>
-        <button class="btn-del" type="button" data-del="${esc(f.key)}" aria-label="Remover ${esc(f.nome)}">${SVG_LIXO}</button>
+      <li class="faixa${f.id === atualId ? ' tocando-agora' : ''}" data-id="${f.id}">
+        <div class="ico">${f.id === atualId ? SVG_NOTA : i + 1}</div>
+        <div class="info"><div class="nome">${esc(f.nome)}</div><div class="meta">${fmtTam(f.tamanho)}</div></div>
+        <button class="btn-del" type="button" data-del="${f.id}" aria-label="Excluir ${esc(f.nome)}">${SVG_LIXO}</button>
       </li>`).join('');
     if (total && !v.length) lista.innerHTML = '<li class="vazio">Nenhuma música encontrada.</li>';
 
     vazio.hidden = total > 0;
     if (!total) {
-      vazio.innerHTML = '<span class="emoji">🎵</span>Nenhuma música por aqui ainda.<br>Toque em <b>Selecionar pasta inteira</b> para trazer uma pasta completa de uma vez, ou em <b>Adicionar arquivos soltos</b> para escolher músicas individuais.';
+      vazio.innerHTML = '<span class="emoji">🎵</span>' + (SUPORTA_PASTA
+        ? 'Nenhuma música por aqui ainda.<br>Toque em <b>Importar pasta de músicas</b> e escolha a pasta onde ficam as músicas do seu celular.'
+        : 'Nenhuma música por aqui ainda.<br>Toque em <b>Adicionar músicas</b> e escolha as músicas do seu aparelho.');
     }
     busca.parentElement.hidden = total === 0;
     contagem.textContent = total ? (v.length === total ? total + (total === 1 ? ' música' : ' músicas') : v.length + ' de ' + total) : '';
     btnLimpar.hidden = total === 0;
     btnLimpar.textContent = 'Excluir todas as músicas (' + total + ')';
     $('pAnterior').disabled = $('pProxima').disabled = v.length === 0;
-    $('pPlay').disabled = v.length === 0 && atualKey === null;
+    $('pPlay').disabled = v.length === 0 && atualId === null;
   }
 
   function desenharPastas() {
     pastasEl.hidden = pastas.length === 0;
-    pastasEl.innerHTML = pastas.map(p => {
-      const qtd = importadas.filter(f => f.pastaId === p.id).length;
-      return `<div class="pasta">
-        <span class="pasta-nome">📁 ${esc(p.nome)} · ${qtd}</span>
-        <button type="button" data-rem="${p.id}" aria-label="Remover pasta ${esc(p.nome)}" title="Remover pasta e suas músicas do app">✕</button>
-      </div>`;
-    }).join('');
+    pastasEl.innerHTML = pastas.map(p => `
+      <div class="pasta">
+        <span class="pasta-nome">📁 ${esc(p.nome)} · ${faixas.filter(f => f.pastaId === p.id).length}</span>
+        <button type="button" data-atu="${p.id}" aria-label="Buscar músicas novas em ${esc(p.nome)}" title="Buscar músicas novas">↻</button>
+        <button type="button" data-rem="${p.id}" aria-label="Desconectar pasta ${esc(p.nome)}" title="Desconectar pasta">✕</button>
+      </div>`).join('');
   }
 
   async function atualizarArmazenamento() {
@@ -988,191 +989,216 @@
   }
 
   async function recarregarDados() {
-    importadas = await dbFaixasMeta();
+    const todas = await dbFaixasMeta();
+    todas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+    faixas = todas;
     pastas = await req2p(st(PASTAS, 'readonly').getAll());
-    montarFaixas(); desenharPastas(); desenhar(); atualizarArmazenamento();
+    pastas.forEach(p => { delete p.faixas; });            // versão antiga guardava atalhos que não funcionavam
+    desenharPastas(); desenhar(); atualizarArmazenamento();
   }
 
-  // Assinatura estável do arquivo (para não duplicar em re-imports)
-  const assinatura = (nome, tamanho, lastModified) => nome + '|' + tamanho + '|' + (lastModified || 0);
-
-  // Salva um File como blob no store FAIXAS. Devolve id ou null se já existia.
-  async function salvarBlob(file, pastaId, jaTemAssinatura) {
-    const nome = limparNome(file.name);
-    const sig = assinatura(nome, file.size, file.lastModified);
-    if (jaTemAssinatura && jaTemAssinatura.has(sig)) return null;
+  // ===== Importar de uma pasta (copia para dentro do app) =====
+  async function temPermissao(p) {
+    try { return (await p.handle.queryPermission({ mode: 'read' })) === 'granted'; } catch (_) { return false; }
+  }
+  async function garantirPermissao(p) {
     try {
-      const id = await req2p(st(FAIXAS, 'readwrite').add({
-        nome,
-        tamanho: file.size,
-        tipo: file.type || 'audio/mpeg',
-        adicionada: Date.now(),
-        pastaId: pastaId || null,
-        assinatura: sig,
-        blob: file
-      }));
-      if (jaTemAssinatura) jaTemAssinatura.add(sig);
-      return id;
-    } catch (e) {
-      if (e && e.name === 'QuotaExceededError') throw e;
-      console.warn('Falha ao salvar', file.name, e);
-      return null;
-    }
+      const o = { mode: 'read' };
+      if ((await p.handle.queryPermission(o)) === 'granted') return true;
+      return (await p.handle.requestPermission(o)) === 'granted';
+    } catch (_) { return false; }
   }
 
-  // ===== Importação a partir de input webkitdirectory =====
-  // Recebe todos os File da pasta de uma vez. Filtra áudio e salva como blob.
-  async function importarArquivosDePasta(fileList, nomePasta) {
-    const todos = [...fileList];
-    const lote = todos.filter(f => f.type.startsWith('audio/') || AUDIO_RE.test(f.name));
-    if (!lote.length) {
-      progresso.textContent = 'Nenhum arquivo de áudio encontrado nessa pasta.';
+  async function varrer(dir, prefixo, out, erros) {
+    try {
+      for await (const [nome, h] of dir.entries()) {
+        if (nome.startsWith('.')) continue;                 // ignora ocultos e lixeira
+        if (h.kind === 'directory') await varrer(h, prefixo + nome + '/', out, erros);
+        else if (AUDIO_RE.test(nome)) out.push({ caminho: prefixo + nome, handle: h });
+      }
+    } catch (e) { console.warn('Pasta ilegível:', prefixo, e); erros.push(e && e.name ? e.name : 'erro'); }
+  }
+
+  // Lê a pasta e copia para o app só o que ainda não está lá.
+  async function importar(p) {
+    const achadas = [], erros = [];
+    progresso.textContent = 'Procurando músicas em "' + p.nome + '"...';
+    await varrer(p.handle, '', achadas, erros);
+    if (!achadas.length) return { novas: 0, achadas: 0, falhas: 0, erros };
+
+    const jaTem = new Set(faixas.map(f => chave(f.nome, f.tamanho)));
+    const ocultas = new Set(p.ocultas || []);
+    let novas = 0, falhas = 0, semEspaco = false;
+    for (let i = 0; i < achadas.length; i++) {
+      const it = achadas[i];
+      progresso.textContent = `Copiando para o app: ${i + 1} de ${achadas.length}...`;
+      try {
+        const arq = await it.handle.getFile();
+        const nome = limparNome(it.caminho.split('/').pop());
+        const k = chave(nome, arq.size);
+        if (jaTem.has(k) || ocultas.has(k)) continue;
+        const blob = await copiarBlob(arq);
+        await req2p(st(FAIXAS, 'readwrite').add({ nome, tamanho: arq.size, tipo: blob.type, adicionada: Date.now(), pastaId: p.id, blob }));
+        jaTem.add(k); novas++;
+      } catch (e) {
+        console.warn('Falha ao copiar', it.caminho, e);
+        falhas++; erros.push(e && e.name ? e.name : 'erro');
+        if (e && e.name === 'QuotaExceededError') { semEspaco = true; break; }
+      }
+    }
+    return { novas, achadas: achadas.length, falhas, erros, semEspaco };
+  }
+
+  function resumo(r, nomePasta) {
+    const partes = [];
+    if (r.semEspaco) return 'O celular ficou sem espaço. ' + r.novas + ' música(s) copiada(s).';
+    if (r.novas) partes.push(r.novas + (r.novas === 1 ? ' música copiada' : ' músicas copiadas'));
+    if (r.achadas && !r.novas && !r.falhas) partes.push('Tudo já está no app. Nenhuma música nova.');
+    if (!r.achadas && !r.erros.length) partes.push('Nenhuma música encontrada nessa pasta.');
+    if (r.falhas) partes.push(r.falhas + ' não puderam ser lidas (' + [...new Set(r.erros)].join(', ') + ')');
+    else if (!r.achadas && r.erros.length) partes.push('Não consegui ler a pasta (' + [...new Set(r.erros)].join(', ') + '). Toque em Importar pasta e escolha-a de novo.');
+    return partes.join(' • ');
+  }
+
+  function bloquear(sim) {
+    ocupado = sim; btnPasta.disabled = sim; btnAdd.disabled = sim;
+    pastasEl.style.pointerEvents = sim ? 'none' : ''; pastasEl.style.opacity = sim ? '.6' : '';
+  }
+
+  async function rodarImportacao(p) {
+    bloquear(true);
+    try {
+      const r = await importar(p);
+      progresso.textContent = resumo(r, p.nome);
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+    } catch (e) { console.error(e); progresso.textContent = 'Erro ao importar a pasta.'; }
+    await recarregarDados();
+    bloquear(false);
+  }
+
+  btnPasta.addEventListener('click', async () => {
+    let h;
+    try {
+      try { h = await window.showDirectoryPicker({ id: 'musicas', mode: 'read', startIn: 'music' }); }
+      catch (e) { if (e && e.name === 'TypeError') h = await window.showDirectoryPicker({ mode: 'read' }); else throw e; }
+    } catch (e) {
+      if (!e || e.name !== 'AbortError') progresso.textContent = 'Não foi possível abrir essa pasta. Tente escolher a pasta "Music" ou uma subpasta específica.';
       return;
     }
-
-    // cria/obtém registro da pasta
-    let reg = pastas.find(p => p.nome === nomePasta);
-    if (!reg) {
-      reg = { nome: nomePasta, criada: Date.now() };
-      reg.id = await req2p(st(PASTAS, 'readwrite').add(reg));
+    let reg = null;
+    for (const p of pastas) {
+      try { if (await p.handle.isSameEntry(h)) { reg = p; break; } }
+      catch (_) { if (p.nome === h.name) { reg = p; break; } }   // atalho antigo inválido: substitui
     }
-
-    // reúne assinaturas existentes para deduplicar
-    await recarregarDados();
-    const jaTem = new Set(importadas.map(f => assinatura(f.nome, f.tamanho, 0)));
-
-    let ok = 0, repetidas = 0, falhas = 0;
-    for (let i = 0; i < lote.length; i++) {
-      progresso.textContent = `Importando ${i + 1} de ${lote.length}...`;
-      try {
-        const id = await salvarBlob(lote[i], reg.id, jaTem);
-        if (id === null) repetidas++; else ok++;
-      } catch (e) {
-        falhas++;
-        if (e && e.name === 'QuotaExceededError') {
-          progresso.textContent = 'Espaço do app esgotado. Libere espaço ou importe menos músicas.';
-          break;
-        }
-      }
-    }
-
-    // se nada foi importado E houve falhas, remove o registro da pasta para não ficar fantasma
-    if (ok === 0 && falhas > 0) {
-      await req2p(st(PASTAS, 'readwrite').delete(reg.id));
-    }
-
-    const partes = [];
-    if (ok) partes.push(ok + (ok === 1 ? ' música importada' : ' músicas importadas'));
-    if (repetidas) partes.push(repetidas + ' já existia' + (repetidas === 1 ? '' : 'm'));
-    if (falhas) partes.push(falhas + ' falhou' + (falhas === 1 ? '' : 'ram'));
-    progresso.textContent = partes.join(' • ') || 'Nenhuma música importada.';
-
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
-    await recarregarDados();
-  }
-
-  // ===== Botão "Selecionar pasta inteira" =====
-  btnPasta.addEventListener('click', () => pastaInput.click());
-
-  pastaInput.addEventListener('change', async () => {
-    const files = pastaInput.files;
-    pastaInput.value = '';
-    if (!files || !files.length) return;
-
-    // descobre o nome da pasta a partir do webkitRelativePath (ex: "MinhasMusic/abc.mp3")
-    let nomePasta = 'Pasta de músicas';
-    for (const f of files) {
-      if (f.webkitRelativePath) {
-        nomePasta = f.webkitRelativePath.split('/')[0] || nomePasta;
-        break;
-      }
-    }
-
-    btnPasta.disabled = true;
-    try {
-      await importarArquivosDePasta(files, nomePasta);
-    } catch (e) {
-      console.error(e);
-      progresso.textContent = 'Erro ao importar a pasta. Tente novamente.';
-    }
-    btnPasta.disabled = false;
+    if (reg) { reg.handle = h; }
+    else reg = { nome: h.name, handle: h, ocultas: [] };
+    if (reg.id) await req2p(st(PASTAS, 'readwrite').put(reg));
+    else reg.id = await req2p(st(PASTAS, 'readwrite').add(reg));
+    pendentes = pendentes.filter(x => x !== reg.id);
+    mostrarAviso();
+    await rodarImportacao(reg);
   });
 
-  // Se o navegador NÃO suportar webkitdirectory, esconde o botão e usa só arquivos soltos
-  if (!('webkitdirectory' in document.createElement('input'))) {
-    btnPasta.hidden = true;
-    btnAdd.className = 'btn-add'; btnAdd.style.marginTop = '0';
+  // Ao abrir o app: busca novidades nas pastas já importadas (se o navegador permitir sem perguntar)
+  async function buscarNovidades() {
+    if (!pastas.length) return;
+    pendentes = [];
+    for (const p of pastas) {
+      if (await temPermissao(p)) {
+        try { const r = await importar(p); if (r.novas) progresso.textContent = r.novas + (r.novas === 1 ? ' música nova copiada' : ' músicas novas copiadas'); else progresso.textContent = ''; }
+        catch (e) { console.warn(e); progresso.textContent = ''; }
+      } else pendentes.push(p.id);
+    }
+    await recarregarDados();
+    mostrarAviso();
   }
 
-  // ===== Chips de pastas =====
+  function mostrarAviso() {
+    if (!pendentes.length) { avisoEl.hidden = true; return; }
+    const nomes = pastas.filter(p => pendentes.includes(p.id)).map(p => '“' + esc(p.nome) + '”').join(', ');
+    avisoEl.innerHTML = '<span>Suas músicas já estão salvas no app. Se você baixou músicas novas em ' + nomes +
+      ', toque abaixo para buscá-las.</span><button type="button" id="btnLiberar">Buscar músicas novas</button>';
+    avisoEl.hidden = false;
+  }
+
+  avisoEl.addEventListener('click', async e => {
+    if (!e.target.closest('#btnLiberar') || ocupado) return;
+    const alvo = pastas.filter(p => pendentes.includes(p.id));
+    for (const p of alvo) {
+      if (await garantirPermissao(p)) { pendentes = pendentes.filter(x => x !== p.id); await rodarImportacao(p); }
+      else progresso.textContent = 'Acesso à pasta não liberado. Toque em Importar pasta e escolha-a novamente.';
+    }
+    mostrarAviso();
+  });
+
   pastasEl.addEventListener('click', async e => {
-    const rem = e.target.closest('[data-rem]');
-    if (!rem) return;
-    const p = pastas.find(x => x.id === Number(rem.dataset.rem)); if (!p) return;
-    const qtd = importadas.filter(f => f.pastaId === p.id).length;
-    abrirModalEx('Remover pasta',
-      `A pasta "${p.nome}" e suas ${qtd} música(s) importada(s) serão apagadas do app. Os arquivos originais continuam no seu celular.`,
-      async () => {
-        const alvo = importadas.filter(f => f.pastaId === p.id).map(f => f.id);
-        const store = st(FAIXAS, 'readwrite');
-        for (const id of alvo) await req2p(store.delete(id));
+    if (ocupado) return;
+    const atu = e.target.closest('[data-atu]'), rem = e.target.closest('[data-rem]');
+    if (atu) {
+      const p = pastas.find(x => x.id === Number(atu.dataset.atu)); if (!p) return;
+      if (await garantirPermissao(p)) { pendentes = pendentes.filter(x => x !== p.id); mostrarAviso(); await rodarImportacao(p); }
+      else progresso.textContent = 'Acesso à pasta não liberado. Toque em Importar pasta e escolha-a novamente.';
+    } else if (rem) {
+      const p = pastas.find(x => x.id === Number(rem.dataset.rem)); if (!p) return;
+      abrirModalEx('Desconectar pasta', `A pasta "${p.nome}" será desconectada. As músicas já copiadas continuam no app.`, async () => {
         await req2p(st(PASTAS, 'readwrite').delete(p.id));
-        if (alvo.some(id => 'i' + id === atualKey)) pararPlayer();
-        await recarregarDados();
-      }, 'Remover pasta');
+        pendentes = pendentes.filter(x => x !== p.id);
+        await recarregarDados(); mostrarAviso();
+      }, 'Desconectar');
+    }
   });
 
   // ===== Arquivos soltos =====
+  if (!SUPORTA_PASTA) {
+    btnPasta.hidden = true;
+    btnAdd.className = 'btn-add'; btnAdd.style.marginTop = '0';
+    btnAdd.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg> Adicionar músicas';
+    $('subPag').textContent = 'Este navegador não permite importar uma pasta inteira. Adicione suas músicas aqui; elas ficam guardadas no app e tocam mesmo sem internet.';
+  }
+
   btnAdd.addEventListener('click', () => arquivos.click());
   arquivos.addEventListener('change', async () => {
     const lote = [...arquivos.files].filter(f => f.type.startsWith('audio/') || AUDIO_RE.test(f.name));
     arquivos.value = '';
     if (!lote.length) { progresso.textContent = 'Nenhum arquivo de áudio foi selecionado.'; return; }
-    btnAdd.disabled = true;
-    await recarregarDados();
-    const jaTem = new Set(importadas.map(f => assinatura(f.nome, f.tamanho, 0)));
+    bloquear(true);
+    const jaTem = new Set(faixas.map(f => chave(f.nome, f.tamanho)));
     let ok = 0, repetidas = 0, falhas = 0;
     for (let i = 0; i < lote.length; i++) {
+      const f = lote[i];
       progresso.textContent = `Salvando ${i + 1} de ${lote.length}...`;
+      const nome = limparNome(f.name);
+      if (jaTem.has(chave(nome, f.size))) { repetidas++; continue; }
       try {
-        const id = await salvarBlob(lote[i], null, jaTem);
-        if (id === null) repetidas++; else ok++;
-      } catch (e) {
-        falhas++;
-        if (e && e.name === 'QuotaExceededError') break;
-      }
+        const blob = await copiarBlob(f);
+        await req2p(st(FAIXAS, 'readwrite').add({ nome, tamanho: f.size, tipo: blob.type, adicionada: Date.now(), blob }));
+        jaTem.add(chave(nome, f.size)); ok++;
+      } catch (e) { console.error(e); falhas++; if (e && e.name === 'QuotaExceededError') break; }
     }
     const partes = [];
     if (ok) partes.push(ok + (ok === 1 ? ' música salva' : ' músicas salvas'));
     if (repetidas) partes.push(repetidas + ' já existia' + (repetidas === 1 ? '' : 'm'));
     if (falhas) partes.push(falhas + ' não coube' + (falhas === 1 ? '' : 'ram') + ' (sem espaço?)');
     progresso.textContent = partes.join(' • ');
-    btnAdd.disabled = false;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
     await recarregarDados();
+    bloquear(false);
   });
 
   // ===== Reprodução =====
   function pararPlayer() {
-    audio.pause(); audio.removeAttribute('src'); audio.load(); atualKey = null;
+    audio.pause(); audio.removeAttribute('src'); audio.load(); atualId = null;
     pNome.textContent = 'Escolha uma música'; pAtual.textContent = '0:00'; pTotal.textContent = '0:00'; pBarra.value = 0;
   }
 
-  async function tocar(key) {
-    const t = faixas.find(f => f.key === key); if (!t) return;
-    let arquivo;
-    try {
-      const reg = await req2p(st(FAIXAS, 'readonly').get(t.id));
-      if (!reg || !reg.blob) { pNome.textContent = 'Arquivo não encontrado: ' + t.nome; return; }
-      arquivo = reg.blob;
-    } catch (e) {
-      console.warn(e);
-      pNome.textContent = 'Arquivo não encontrado: ' + t.nome;
-      return;
-    }
+  async function tocar(id) {
+    const t = faixas.find(f => f.id === id); if (!t) return;
+    let reg;
+    try { reg = await req2p(st(FAIXAS, 'readonly').get(id)); } catch (e) { console.warn(e); }
+    if (!reg || !reg.blob) { pNome.textContent = 'Arquivo não encontrado: ' + t.nome; return; }
     if (urlAtual) URL.revokeObjectURL(urlAtual);
-    urlAtual = URL.createObjectURL(arquivo);
-    atualKey = key;
+    urlAtual = URL.createObjectURL(reg.blob);
+    atualId = id;
     audio.src = urlAtual;
     pNome.textContent = t.nome;
     try { await audio.play(); } catch (e) { console.warn(e); }
@@ -1181,24 +1207,24 @@
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  const posAtual = () => visiveis().findIndex(f => f.key === atualKey);
+  const posAtual = () => visiveis().findIndex(f => f.id === atualId);
   function proxima(auto) {
     const v = visiveis(); if (!v.length) return;
     let i = posAtual();
     if (aleatorio && v.length > 1) { let n; do { n = Math.floor(Math.random() * v.length); } while (n === i); i = n; }
     else i = i + 1;
     if (i >= v.length) { if (repetir || !auto) i = 0; else { audio.pause(); return; } }
-    tocar(v[i].key);
+    tocar(v[i].id);
   }
   function anterior() {
     const v = visiveis(); if (!v.length) return;
     if (audio.currentTime > 3) { audio.currentTime = 0; return; }
     let i = posAtual() - 1; if (i < 0) i = v.length - 1;
-    tocar(v[i].key);
+    tocar(v[i].id);
   }
 
   $('pPlay').addEventListener('click', () => {
-    if (atualKey === null) { const v = visiveis(); if (v.length) tocar(v[0].key); return; }
+    if (atualId === null) { const v = visiveis(); if (v.length) tocar(v[0].id); return; }
     audio.paused ? audio.play() : audio.pause();
   });
   $('pProxima').addEventListener('click', () => proxima(false));
@@ -1229,12 +1255,12 @@
     } catch (_) {}
   }
 
-  // ===== Lista: tocar / remover =====
+  // ===== Lista: tocar / excluir =====
   lista.addEventListener('click', e => {
     const del = e.target.closest('[data-del]');
-    if (del) { e.stopPropagation(); pedirExclusao(del.dataset.del); return; }
+    if (del) { e.stopPropagation(); pedirExclusao(Number(del.dataset.del)); return; }
     const li = e.target.closest('.faixa');
-    if (li) tocar(li.dataset.key);
+    if (li) tocar(Number(li.dataset.id));
   });
   busca.addEventListener('input', desenhar);
 
@@ -1250,30 +1276,35 @@
   modalEx.addEventListener('click', e => { if (e.target === modalEx) fecharModalEx(); });
   $('btnExcluirSim').addEventListener('click', async () => { const a = acaoExcluir; fecharModalEx(); if (a) await a(); });
 
-  function pedirExclusao(key) {
-    const t = faixas.find(x => x.key === key); if (!t) return;
-    abrirModalEx('Excluir música', `"${t.nome}" será apagada do app. Deseja continuar?`, async () => {
-      if (key === atualKey) pararPlayer();
-      await req2p(st(FAIXAS, 'readwrite').delete(t.id));
-      await recarregarDados();
-    }, 'Excluir');
+  // Lembra o que você excluiu, para "Buscar músicas novas" não trazer de volta
+  async function lembrarExcluidas(lote) {
+    const porPasta = new Map();
+    lote.filter(t => t.pastaId).forEach(t => { if (!porPasta.has(t.pastaId)) porPasta.set(t.pastaId, []); porPasta.get(t.pastaId).push(chave(t.nome, t.tamanho)); });
+    for (const [pid, chs] of porPasta) {
+      const p = pastas.find(x => x.id === pid); if (!p) continue;
+      p.ocultas = [...new Set([...(p.ocultas || []), ...chs])];
+      await req2p(st(PASTAS, 'readwrite').put(p));
+    }
   }
 
+  function pedirExclusao(id) {
+    const t = faixas.find(x => x.id === id); if (!t) return;
+    abrirModalEx('Excluir música', `"${t.nome}" será apagada do app. O arquivo original no seu celular não é afetado.`, async () => {
+      if (id === atualId) pararPlayer();
+      await lembrarExcluidas([t]);
+      await req2p(st(FAIXAS, 'readwrite').delete(id)); await recarregarDados();
+    }, 'Excluir');
+  }
   btnLimpar.addEventListener('click', () => {
-    abrirModalEx('Excluir todas as músicas', 'Todos os arquivos salvos no app serão apagados (inclusive os importados de pastas). Os arquivos originais continuam no seu celular.', async () => {
+    abrirModalEx('Excluir todas as músicas', 'Todas as músicas serão apagadas do app. Os arquivos originais no seu celular não são afetados.', async () => {
       pararPlayer();
-      await req2p(st(FAIXAS, 'readwrite').clear());
-      await req2p(st(PASTAS, 'readwrite').clear());
-      await recarregarDados();
+      await lembrarExcluidas(faixas);
+      await req2p(st(FAIXAS, 'readwrite').clear()); await recarregarDados();
     }, 'Excluir todas');
   });
 
   // ===== Início =====
-  abrirBanco().then(async b => {
-    db = b;
-    await recarregarDados();
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
-  }).catch(e => {
+  abrirBanco().then(async b => { db = b; await recarregarDados(); await buscarNovidades(); }).catch(e => {
     console.error(e);
     progresso.textContent = 'Este navegador não permitiu guardar dados do app (modo privado?).';
     btnAdd.disabled = true; btnPasta.disabled = true;
