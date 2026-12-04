@@ -451,6 +451,21 @@
     font-size:14px; font-weight:600; cursor:pointer; }
   .btn-sec:hover { background:#eff6ff; }
   .btn-sec:disabled { opacity:.65; cursor:wait; }
+  .btn-aleat { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin:0 0 8px; padding:10px 14px;
+    border-radius:12px; border:2px solid #bfdbfe; background:#fff; color:var(--azul); font-size:14px; font-weight:600; cursor:pointer; }
+  .btn-aleat svg { width:18px; height:18px; }
+  .btn-aleat.ativo { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .faixa .btn-edit { flex:0 0 auto; width:36px; height:36px; border:none; background:transparent; color:#9ca3af; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .faixa .btn-edit:hover { background:#eff6ff; color:var(--azul); }
+  .faixa .btn-edit svg { width:18px; height:18px; }
+  .faixa .btn-del, .faixa .btn-edit { margin-left:-4px; }
+  .campo { text-align:left; margin:0 0 12px; }
+  .campo label { display:block; font-size:11.5px; font-weight:700; color:#6b7280; margin:0 0 4px; text-transform:uppercase; letter-spacing:.5px; }
+  .campo input { width:100%; padding:11px 12px; border:2px solid var(--borda); border-radius:10px; font-size:15px; outline:none; color:#1f2937; background:#fff; }
+  .campo input:focus { border-color:var(--azul); box-shadow:0 0 0 3px rgba(30,58,138,.1); }
+  .modal-btn-ok { background:var(--azul); color:#fff; }
+  .modal-btn-ok:hover { background:var(--azul2); transform:scale(1.02); }
   .dica-sel { margin:10px 0 0; font-size:12px; color:#6b7280; line-height:1.5; text-align:center; }
   .pastas { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
   .pasta { display:flex; align-items:center; gap:2px; background:#f3f4f6; border-radius:999px; padding:4px 4px 4px 12px;
@@ -650,6 +665,19 @@
             </div>
         </header>
 
+<div id="modalEditar" class="modal-overlay">
+  <div class="modal-box" style="padding:28px 22px;">
+    <h3 class="modal-title">Editar música</h3>
+    <div class="campo"><label for="edNome">Nome da música</label><input id="edNome" type="text" maxlength="120" autocomplete="off"></div>
+    <div class="campo"><label for="edCantor">Cantor</label><input id="edCantor" type="text" maxlength="80" list="listaCantores" autocomplete="off" placeholder="Ex.: Padre Marcelo Rossi"></div>
+    <datalist id="listaCantores"></datalist>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" id="btnEdNao" type="button">Cancelar</button>
+      <button class="modal-btn modal-btn-ok" id="btnEdSim" type="button">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <div id="modalExcluir" class="modal-overlay">
   <div class="modal-box">
     <div class="modal-icon">
@@ -678,9 +706,11 @@
     <p class="progresso-add" id="progressoAdd" role="status"></p>
 
     <div class="barra-lista">
-      <input type="search" class="busca" id="busca" placeholder="Buscar nas minhas músicas" aria-label="Buscar nas minhas músicas">
+      <input type="search" class="busca" id="busca" placeholder="Buscar por música ou cantor" aria-label="Buscar por música ou cantor">
       <span class="contagem" id="contagem"></span>
     </div>
+
+    <button class="btn-aleat" id="btnAleat" type="button" hidden></button>
 
     <ul class="lista" id="lista"></ul>
 
@@ -908,7 +938,7 @@
       const out = [], r = st('readonly').openCursor();
       r.onsuccess = () => {
         const c = r.result;
-        if (c) { const { id, nome, tamanho, adicionada } = c.value; out.push({ id, nome, tamanho, adicionada }); c.continue(); }
+        if (c) { const { id, nome, tamanho, adicionada, cantor, nomeOriginal } = c.value; out.push({ id, nome, tamanho, adicionada, cantor: cantor || '', nomeOriginal: nomeOriginal || nome }); c.continue(); }
         else ok(out);
       };
       r.onerror = () => erro(r.error);
@@ -920,13 +950,15 @@
   const audio = $('audio'), player = $('player');
   const lista = $('lista'), vazio = $('vazio'), contagem = $('contagem');
   const busca = $('busca'), armaz = $('armaz'), btnLimpar = $('btnLimpar');
-  const progresso = $('progressoAdd'), btnAdd = $('btnAdd'), arquivos = $('arquivos');
+  const progresso = $('progressoAdd'), btnAdd = $('btnAdd'), arquivos = $('arquivos'), btnAleat = $('btnAleat');
   const pNome = $('pNome'), pAtual = $('pAtual'), pTotal = $('pTotal'), pBarra = $('pBarra');
 
   // ===== Estado =====
   let faixas = [];
   let atualId = null, urlAtual = null;
   let aleatorio = false, repetir = false, arrastando = false;
+  try { aleatorio = localStorage.getItem('musicas_aleatorio') === '1'; } catch (_) {}
+  const tocadas = new Set();      // no modo aleatório, não repete até tocar todas
 
   const AUDIO_RE = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i;
   const fmtTempo = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -938,10 +970,27 @@
   // Copia de verdade os bytes (o navegador pode guardar só uma referência ao arquivo original)
   async function copiarBlob(arq) { return new Blob([await arq.arrayBuffer()], { type: arq.type || 'audio/mpeg' }); }
 
-  const visiveis = () => { const q = norm(busca.value.trim()); return q ? faixas.filter(f => norm(f.nome).includes(q)) : faixas; };
+  const visiveis = () => {
+    const termos = norm(busca.value.trim()).split(/\s+/).filter(Boolean);
+    if (!termos.length) return faixas;
+    return faixas.filter(f => { const alvo = norm(f.nome + ' ' + (f.cantor || '')); return termos.every(t => alvo.includes(t)); });
+  };
 
   const SVG_NOTA = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>';
+  const SVG_LAPIS = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
   const SVG_LIXO = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+
+  const SVG_ALEAT = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
+  function atualizarBtnAleat() {
+    btnAleat.classList.toggle('ativo', aleatorio);
+    btnAleat.innerHTML = SVG_ALEAT + (aleatorio ? 'Aleatório ligado (toque para desligar)' : 'Tocar aleatório');
+    $('pAleatorio').classList.toggle('ativo', aleatorio);
+  }
+  function setAleatorio(v) {
+    aleatorio = v; tocadas.clear();
+    try { localStorage.setItem('musicas_aleatorio', v ? '1' : '0'); } catch (_) {}
+    atualizarBtnAleat();
+  }
 
   // ===== Desenho =====
   function desenhar() {
@@ -949,7 +998,8 @@
     lista.innerHTML = v.map((f, i) => `
       <li class="faixa${f.id === atualId ? ' tocando-agora' : ''}" data-id="${f.id}">
         <div class="ico">${f.id === atualId ? SVG_NOTA : i + 1}</div>
-        <div class="info"><div class="nome">${esc(f.nome)}</div><div class="meta">${fmtTam(f.tamanho)}</div></div>
+        <div class="info"><div class="nome">${esc(f.nome)}</div><div class="meta">${f.cantor ? esc(f.cantor) + ' · ' : ''}${fmtTam(f.tamanho)}</div></div>
+        <button class="btn-edit" type="button" data-edit="${f.id}" aria-label="Editar ${esc(f.nome)}">${SVG_LAPIS}</button>
         <button class="btn-del" type="button" data-del="${f.id}" aria-label="Excluir ${esc(f.nome)}">${SVG_LIXO}</button>
       </li>`).join('');
     if (total && !v.length) lista.innerHTML = '<li class="vazio">Nenhuma música encontrada.</li>';
@@ -962,6 +1012,8 @@
     btnLimpar.textContent = 'Excluir todas as músicas (' + total + ')';
     $('pAnterior').disabled = $('pProxima').disabled = v.length === 0;
     $('pPlay').disabled = v.length === 0 && atualId === null;
+    btnAleat.hidden = total === 0;
+    atualizarBtnAleat();
   }
 
   async function atualizarArmazenamento() {
@@ -987,7 +1039,7 @@
     arquivos.value = '';
     if (!lote.length) { progresso.textContent = 'Nenhum arquivo de áudio foi selecionado.'; return; }
     btnAdd.disabled = true;
-    const jaTem = new Set(faixas.map(f => chave(f.nome, f.tamanho)));
+    const jaTem = new Set(faixas.map(f => chave(f.nomeOriginal || f.nome, f.tamanho)));
     let ok = 0, repetidas = 0, falhas = 0;
     for (let i = 0; i < lote.length; i++) {
       const f = lote[i];
@@ -996,7 +1048,7 @@
       if (jaTem.has(chave(nome, f.size))) { repetidas++; continue; }
       try {
         const blob = await copiarBlob(f);
-        await req2p(st('readwrite').add({ nome, tamanho: f.size, tipo: blob.type, adicionada: Date.now(), blob }));
+        await req2p(st('readwrite').add({ nome, nomeOriginal: nome, cantor: '', tamanho: f.size, tipo: blob.type, adicionada: Date.now(), blob }));
         jaTem.add(chave(nome, f.size)); ok++;
       } catch (e) { console.error(e); falhas++; if (e && e.name === 'QuotaExceededError') break; }
     }
@@ -1023,7 +1075,7 @@
     if (!reg || !reg.blob) { pNome.textContent = 'Arquivo não encontrado: ' + t.nome; return; }
     if (urlAtual) URL.revokeObjectURL(urlAtual);
     urlAtual = URL.createObjectURL(reg.blob);
-    atualId = id;
+    atualId = id; tocadas.add(id);
     audio.src = urlAtual;
     pNome.textContent = t.nome;
     try { await audio.play(); } catch (e) { console.warn(e); }
@@ -1035,9 +1087,16 @@
   const posAtual = () => visiveis().findIndex(f => f.id === atualId);
   function proxima(auto) {
     const v = visiveis(); if (!v.length) return;
-    let i = posAtual();
-    if (aleatorio && v.length > 1) { let n; do { n = Math.floor(Math.random() * v.length); } while (n === i); i = n; }
-    else i = i + 1;
+    if (aleatorio) {
+      let c = v.filter(f => !tocadas.has(f.id) && f.id !== atualId);
+      if (!c.length) {
+        tocadas.clear();
+        if (auto && !repetir) { audio.pause(); return; }             // tocou todas uma vez
+        c = v.length > 1 ? v.filter(f => f.id !== atualId) : v;
+      }
+      tocar(c[Math.floor(Math.random() * c.length)].id); return;
+    }
+    let i = posAtual() + 1;
     if (i >= v.length) { if (repetir || !auto) i = 0; else { audio.pause(); return; } }
     tocar(v[i].id);
   }
@@ -1054,7 +1113,13 @@
   });
   $('pProxima').addEventListener('click', () => proxima(false));
   $('pAnterior').addEventListener('click', anterior);
-  $('pAleatorio').addEventListener('click', e => { aleatorio = !aleatorio; e.currentTarget.classList.toggle('ativo', aleatorio); });
+  $('pAleatorio').addEventListener('click', () => setAleatorio(!aleatorio));
+  btnAleat.addEventListener('click', () => {
+    if (aleatorio) { setAleatorio(false); return; }
+    setAleatorio(true);
+    const v = visiveis();
+    if (v.length) tocar(v[Math.floor(Math.random() * v.length)].id);   // respeita a busca (ex.: só um cantor)
+  });
   $('pRepetir').addEventListener('click', e => { repetir = !repetir; e.currentTarget.classList.toggle('ativo', repetir); });
 
   audio.addEventListener('play', () => player.classList.add('tocando'));
@@ -1082,6 +1147,8 @@
 
   // ===== Lista: tocar / excluir =====
   lista.addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { e.stopPropagation(); abrirEdicao(Number(ed.dataset.edit)); return; }
     const del = e.target.closest('[data-del]');
     if (del) { e.stopPropagation(); pedirExclusao(Number(del.dataset.del)); return; }
     const li = e.target.closest('.faixa');
@@ -1100,6 +1167,37 @@
   $('btnExcluirNao').addEventListener('click', fecharModalEx);
   modalEx.addEventListener('click', e => { if (e.target === modalEx) fecharModalEx(); });
   $('btnExcluirSim').addEventListener('click', async () => { const a = acaoExcluir; fecharModalEx(); if (a) await a(); });
+
+  // ===== Editar nome / cantor =====
+  const modalEd = $('modalEditar'), edNome = $('edNome'), edCantor = $('edCantor');
+  let editandoId = null;
+  function abrirEdicao(id) {
+    const t = faixas.find(x => x.id === id); if (!t) return;
+    editandoId = id; edNome.value = t.nome; edCantor.value = t.cantor || '';
+    $('listaCantores').innerHTML = [...new Set(faixas.map(f => f.cantor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map(c => `<option value="${esc(c)}">`).join('');
+    modalEd.classList.add('active'); document.body.style.overflow = 'hidden';
+    setTimeout(() => { edNome.focus(); edNome.select(); }, 60);
+  }
+  function fecharEdicao() { modalEd.classList.remove('active'); document.body.style.overflow = ''; editandoId = null; }
+  async function salvarEdicao() {
+    const id = editandoId; if (id === null) return;
+    const nome = edNome.value.trim().replace(/\s+/g, ' '), cantor = edCantor.value.trim().replace(/\s+/g, ' ');
+    if (!nome) { edNome.focus(); return; }
+    fecharEdicao();
+    const reg = await req2p(st('readonly').get(id)); if (!reg) return;
+    if (!reg.nomeOriginal) reg.nomeOriginal = reg.nome;
+    reg.nome = nome; reg.cantor = cantor;
+    await req2p(st('readwrite').put(reg));
+    if (id === atualId) pNome.textContent = nome;
+    await recarregarDados();
+  }
+  $('btnEdNao').addEventListener('click', fecharEdicao);
+  $('btnEdSim').addEventListener('click', salvarEdicao);
+  modalEd.addEventListener('click', e => { if (e.target === modalEd) fecharEdicao(); });
+  [edNome, edCantor].forEach(el => el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); salvarEdicao(); } else if (e.key === 'Escape') fecharEdicao();
+  }));
 
   function pedirExclusao(id) {
     const t = faixas.find(x => x.id === id); if (!t) return;
